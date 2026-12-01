@@ -17,18 +17,22 @@ import '../../noyau/fiches.js';
 import {puceDossier, puceTags} from '../../noyau/affichage.js';
 import {depenses, dans, somme, parCategorie} from '../../noyau/finance.js';
 
+/* Toute la ligne s'ouvre d'un clic ; au clavier et pour les lecteurs d'écran, c'est son titre qui est le bouton (une ligne
+   entière en bouton contiendrait le lien du dossier, et un <li> ne peut pas être un bouton) */
+const ouvrir = (liste, id) => `data-action="ouvrir-element" data-liste="${liste}" data-id="${esc(id)}"`;
+const BOUTON = 'role="button" tabindex="0"';
 function ligneRdv(ev){
   const j = aujourdhui(), h = heureIci(ev, j), passe = h && (heureIci(ev, j, true) || h) < new Date().toTimeString().slice(0, 5);
-  return `<li class="ligne-jour rdv${passe ? ' passe' : ''}" data-action="ouvrir-element" data-liste="evenements" data-id="${esc(ev.id)}" tabindex="0">
+  return `<li class="ligne-jour rdv${passe ? ' passe' : ''}" ${ouvrir('evenements', ev.id)}>
     <span class="heure">${h ? esc(heureTexte(h)) : 'journée'}</span>
-    <span class="corps"><span class="t">${esc(ev.titre)}</span>${ev.lieu || ev.projet ? `<span class="s">${ev.lieu ? esc(ev.lieu) : ''}${puceDossier(ev.projet)}</span>` : ''}</span></li>`;
+    <span class="corps"><span class="t" ${ouvrir('evenements', ev.id)} ${BOUTON}>${esc(ev.titre)}</span>${ev.lieu || ev.projet ? `<span class="s">${ev.lieu ? esc(ev.lieu) : ''}${puceDossier(ev.projet)}</span>` : ''}</span></li>`;
 }
 function ligneTache(t){
   const retard = estEnRetard(t), quand = retard ? (ecartJours(t.date) === 1 ? 'depuis hier' : 'depuis ' + jourCourt(t.date)) : '';
   const meta = [quand ? `<span class="retard">${esc(quand)}</span>` : '', t.heure ? esc(heureTexte(t.heure)) : '', t.liste ? esc(nomListe(t.liste)) : '', puceDossier(t.projet), puceTags(t.tags)].filter(Boolean).join(' ');
   return `<li class="ligne-jour tache${t.fait ? ' fait' : ''}">
     <input type="checkbox" class="coche" data-action="tache-cocher" data-id="${esc(t.id)}"${t.fait ? ' checked' : ''} aria-label="${t.fait ? 'Décocher' : 'Cocher'} : ${esc(t.nom)}">
-    <span class="corps" data-action="ouvrir-element" data-liste="taches" data-id="${esc(t.id)}" tabindex="0"><span class="t">${esc(t.nom)}</span>${meta ? `<span class="s">${meta}</span>` : ''}</span></li>`;
+    <span class="corps" ${ouvrir('taches', t.id)}><span class="t" ${ouvrir('taches', t.id)} ${BOUTON}>${esc(t.nom)}</span>${meta ? `<span class="s">${meta}</span>` : ''}</span></li>`;
 }
 
 function page(){
@@ -50,8 +54,8 @@ function page(){
   const annivs = anniversaires(30), docs = documentsARenouveler();
   const venir = annivs.length || docs.length ? `<section class="bloc a-venir"><div class="bloc-tete"><h2>À venir</h2></div><ul class="liste-venir">
     ${annivs.map(({c, j: n}) => { const age = ageFete(c.anniversaire, n);
-      return `<li data-action="ouvrir-element" data-liste="contacts" data-id="${esc(c.id)}" tabindex="0">${ico('cadeau', 16)}<span><b>${esc(c.nom)}</b> · ${n === 0 ? 'anniversaire aujourd’hui' : n === 1 ? 'anniversaire demain' : 'anniversaire dans ' + n + ' jours'}${age ? ' (' + age + ' ans)' : ''}</span></li>`; }).join('')}
-    ${docs.map(({x, etat, jours}) => `<li class="${etat}" data-action="ouvrir-element" data-liste="documents" data-id="${esc(x.id)}" tabindex="0">${ico('papier', 16)}<span><b>${esc(x.titre)}</b> · ${esc(texteEcheance(jours))}</span></li>`).join('')}
+      return `<li ${ouvrir('contacts', c.id)}>${ico('cadeau', 16)}<span ${ouvrir('contacts', c.id)} ${BOUTON}><b>${esc(c.nom)}</b> · ${n === 0 ? 'anniversaire aujourd’hui' : n === 1 ? 'anniversaire demain' : 'anniversaire dans ' + n + ' jours'}${age ? ' (' + age + ' ans)' : ''}</span></li>`; }).join('')}
+    ${docs.map(({x, etat, jours}) => `<li class="${etat}" ${ouvrir('documents', x.id)}>${ico('papier', 16)}<span ${ouvrir('documents', x.id)} ${BOUTON}><b>${esc(x.titre)}</b> · ${esc(texteEcheance(jours))}</span></li>`).join('')}
   </ul></section>` : '';
 
   /* Finance : ce qui a été dépensé ce mois-ci (comptes pointés), par catégorie, comme sur l'accueil de la v4.9 */

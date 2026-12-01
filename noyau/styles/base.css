@@ -32,7 +32,7 @@ p{margin:0}
 .btn:hover{background:var(--panneau-3);border-color:var(--bord-fort)}
 .btn.plein{background:var(--accent-plein);border-color:transparent;color:var(--sur-accent)}
 .btn.plein:hover{background:var(--accent-haut)}
-.btn.plein.danger{background:var(--critique);color:#fff}
+.btn.plein.danger{background:var(--critique-plein);color:var(--sur-critique)}
 .btn.discret{background:none;border-color:transparent;color:var(--texte-2)}
 .btn.discret:hover{background:var(--panneau-2);color:var(--texte)}
 .icone-btn{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:var(--r-petit);color:var(--texte-2);position:relative}
@@ -41,8 +41,10 @@ p{margin:0}
 
 /* --- Champs --- */
 input[type=text],input[type=search],input[type=date],input[type=time],input[type=number],input[type=email],input[type=tel],input[type=url],input[type=password],select,textarea{
-  width:100%;min-height:38px;padding:8px 11px;background:var(--champ);border:1px solid var(--bord);border-radius:var(--r-petit);color:var(--texte);outline:none;transition:border-color .15s,box-shadow .15s}
+  width:100%;min-height:38px;padding:8px 11px;background:var(--champ);border:1px solid var(--bord);border-radius:var(--r-petit);color:var(--texte);outline:2px solid transparent;outline-offset:0;transition:border-color .15s,box-shadow .15s}
 input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-doux)}
+/* Les champs montrent leur focus par la bordure et l'ombre ; le contour transparent (ici et dans composants.css) n'apparaît
+   qu'en mode contraste élevé, où bordures et ombres perdent leurs couleurs : le champ actif reste visible */
 textarea{min-height:96px;resize:vertical;line-height:1.5}
 label{display:block;font-size:12.5px;font-weight:500;color:var(--texte-2);margin:0 0 5px}
 
@@ -55,7 +57,7 @@ label{display:block;font-size:12.5px;font-weight:500;color:var(--texte-2);margin
 
 /* --- Ce qu'une rubrique contiendra (lot 0) --- */
 .bientot{border-style:dashed;box-shadow:none;background:transparent;max-width:640px}
-.bientot .sur-titre{color:color-mix(in srgb, var(--section) 75%, var(--texte))}
+.bientot .sur-titre{color:color-mix(in srgb, var(--section) var(--part-section), var(--texte))}
 .bientot ul{margin:4px 0 0;padding:0 0 0 18px;color:var(--texte-2)}
 .bientot li{margin:4px 0}
 

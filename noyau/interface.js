@@ -33,14 +33,28 @@ export const blocPliable = (id, titre, html, {droite = ''} = {}) => { const plie
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-bloc-plier]'); if(!b) return;
   const s = b.closest('.pliable'), plie = !s.classList.contains('plie'); s.classList.toggle('plie', plie); b.setAttribute('aria-expanded', !plie); changerPref('plie.' + b.dataset.blocPlier, plie); });
 
-/* --- Messages en bas de l'écran (avec, au besoin, « Annuler ») --- */
-let tToast;
+/* --- Messages en bas de l'écran (avec, au besoin, « Annuler ») ---
+   Le message ne part pas tant que la souris ou le clavier est dessus (le temps de lire, d'atteindre « Annuler ») ;
+   caché, il sort aussi du clavier (visibility dans coquille.css) ; après « Annuler », le clavier revient d'où il venait. */
+let tToast, dureeToast = 0, retourToast = null;
+const cacherToast = () => $('#toast').classList.remove('on');
+const minuterToast = d => { clearTimeout(tToast); tToast = setTimeout(cacherToast, d); };
 export function toast(message, actions = null){
   const m = $('#toast'); m.innerHTML = `<span>${esc(message)}</span>`;
+  if(!m.dataset.branche){ m.dataset.branche = '1';
+    const dessus = () => m.matches(':hover') || m.contains(document.activeElement);
+    m.addEventListener('pointerenter', () => clearTimeout(tToast));
+    m.addEventListener('focusin', e => { clearTimeout(tToast); if(!m.contains(e.relatedTarget)) retourToast = e.relatedTarget; });
+    m.addEventListener('pointerleave', () => { if(!dessus()) minuterToast(dureeToast); });
+    m.addEventListener('focusout', e => { if(!m.contains(e.relatedTarget) && !m.matches(':hover')) minuterToast(dureeToast); });
+  }
   (actions || []).forEach(([texte, faire]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'toast-btn'; b.textContent = texte;
-    b.onclick = () => { m.classList.remove('on'); faire(); }; m.appendChild(b); });
-  m.classList.add('on');
-  clearTimeout(tToast); tToast = setTimeout(() => m.classList.remove('on'), actions ? 8000 : Math.min(7000, Math.max(2600, String(message).length * 45)));
+    b.onclick = () => { const retour = retourToast; cacherToast(); faire();
+      if(document.activeElement === b || !document.activeElement || document.activeElement === document.body) (retour && document.contains(retour) ? retour : $('#vue')).focus(); };
+    m.appendChild(b); });
+  m.classList.add('on'); retourToast = null;
+  dureeToast = actions ? 8000 : Math.min(7000, Math.max(2600, String(message).length * 45));
+  minuterToast(dureeToast);
 }
 
 /* --- Fond inerte pendant une fiche ou une confirmation (le clavier reste dans la fenêtre) --- */
@@ -86,7 +100,7 @@ export function fermerFiche({depuisHistorique = false} = {}){
    mentions : « @ » propose les contacts et « # » les tags pendant la frappe (noyau/mentions.js), pour le journal --- */
 export const champAjout = (action, texte, {id = '', donnees = {}, mentions = false} = {}) => {
   const f = `<form class="ajout" data-ajout="${esc(action)}"${Object.entries(donnees).map(([k, v]) => ` data-${esc(k)}="${esc(v)}"`).join('')} autocomplete="off">${ico('plus', 16, 2)}
-  <input type="text" name="texte" ${id ? `id="${esc(id)}"` : ''} placeholder="${esc(texte)}" aria-label="${esc(texte)}" enterkeyhint="done"${mentions ? ' data-mentions' : ''}></form>`;
+  <input type="text" name="texte" ${id ? `id="${esc(id)}"` : ''} placeholder="${esc(texte)}" aria-label="${esc(texte)}" enterkeyhint="done"${mentions ? ' data-mentions role="combobox" aria-autocomplete="list" aria-expanded="false"' : ''}></form>`;
   return mentions ? `<div class="avec-suggestions">${f}<ul class="suggestions" role="listbox" hidden></ul></div>` : f;
 };
 
@@ -104,7 +118,8 @@ export function confirmer({titre, texte = '', oui = 'Confirmer', non = 'Annuler'
     const touche = e => { if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); fin(false); } };
     document.addEventListener('keydown', touche, true);
     d.onclick = e => { const b = e.target.closest('[data-r]'); if(b) fin(b.dataset.r === 'oui'); else if(e.target === d) fin(false); };
-    d.querySelector('[data-r="oui"]').focus();
+    /* Une suppression : le clavier sur « Annuler », pour qu'un Entrée de trop ne supprime rien */
+    d.querySelector(danger ? '[data-r="non"]' : '[data-r="oui"]').focus();
   });
 }
 
@@ -130,7 +145,7 @@ export function construireCoquille(){
     <div class="barre-droite">
       <button type="button" class="recherche" data-action="chercher" aria-label="Chercher" title="Chercher (Ctrl K)">${ico('chercher', 17)}<span>Chercher</span><kbd>Ctrl K</kbd></button>
       ${idees ? `<a class="icone-btn seul-tel avec-nb" href="${lien('idees')}" aria-label="Idées">${ico(idees.icone, 20)}${placeCompteur('idees')}</a>` : ''}
-      <button type="button" class="btn plein masque-tel" data-action="noter">${ico('plus', 16, 2.2)}<span>Noter</span></button>
+      <button type="button" class="btn plein masque-tel" data-action="noter" aria-label="Noter" title="Noter (C)">${ico('plus', 16, 2.2)}<span>Noter</span></button>
       <button type="button" class="icone-btn" data-action="tags" aria-label="Tags" title="Tags (T)">${ico('tag', 19)}</button>
       <button type="button" class="icone-btn masque-tel" data-action="aide" aria-label="Aide" title="Aide : raccourcis et glisser-déposer (?)">${ico('info', 19)}</button>
       <button type="button" class="icone-btn synchro" id="etat-synchro" data-action="synchro-maintenant" hidden>${ico('nuage', 19)}</button>
@@ -193,11 +208,15 @@ export function brancherActions(){
     e.preventDefault();
     try { f(el, e); } catch(x){ console.error(x); toast('Un problème est survenu : ' + x.message); }
   });
-  /* Une ligne cliquable (data-action sur un élément qui n'est pas un bouton) s'ouvre aussi par Entrée */
+  /* Une ligne cliquable (data-action sur un élément qui n'est pas un bouton) s'ouvre aussi par Entrée, et par Espace si elle
+     se présente comme un bouton (role="button"), comme un vrai bouton : Entrée à l'appui, Espace au relâchement */
+  const cliquable = x => x.matches && x.matches('[data-action][tabindex]:not(button):not(a):not(input)');
   document.addEventListener('keydown', e => {
-    if(e.key !== 'Enter' || !e.target.matches || !e.target.matches('[data-action][tabindex]:not(button):not(a):not(input)')) return;
-    e.preventDefault(); e.target.click();
+    if(!cliquable(e.target)) return;
+    if(e.key === 'Enter'){ e.preventDefault(); e.target.click(); }
+    else if(e.key === ' ' && e.target.matches('[role="button"]')) e.preventDefault();   /* la page ne défile pas */
   });
+  document.addEventListener('keyup', e => { if(e.key === ' ' && cliquable(e.target) && e.target.matches('[role="button"]')){ e.preventDefault(); e.target.click(); } });
   $('#voile').addEventListener('click', () => fermerFiche());
   window.addEventListener('popstate', () => { if(fiche.ouverte && !(history.state && history.state.fiche)) fermerFiche({depuisHistorique:true}); });
   actionNoyau('fermer-fiche', () => fermerFiche());

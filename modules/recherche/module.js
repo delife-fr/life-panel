@@ -35,7 +35,8 @@ function fenetre(){
     apres:b => {
       const q = b.querySelector('#recherche-q'), liste = b.querySelector('#recherche-apercu');
       q.addEventListener('input', () => { const r = chercher(q.value);
-        liste.innerHTML = r.slice(0, 8).map(e => `<li data-action="recherche-ouvrir" data-liste="${e.l}" data-id="${esc(e.x.id)}" tabindex="0">${puceType(e.l, e.x)}<span>${esc(titreElement(e.l, e.x) || '—')}</span></li>`).join('')
+        liste.innerHTML = r.slice(0, 8).map(e => { const a = `data-action="recherche-ouvrir" data-liste="${e.l}" data-id="${esc(e.x.id)}"`;   /* au clavier, le titre est le bouton */
+          return `<li ${a}>${puceType(e.l, e.x)}<span ${a} role="button" tabindex="0">${esc(titreElement(e.l, e.x) || '—')}</span></li>`; }).join('')
           + (r.length > 8 ? `<li class="faible">Entrée : les ${r.length} résultats</li>` : q.value.trim() && !r.length ? '<li class="faible">Aucun résultat.</li>' : ''); });
       b.querySelector('[data-recherche]').addEventListener('submit', e => { e.preventDefault(); const v = q.value.trim(); if(!v) return; fermerFiche(); setTimeout(() => aller('recherche', '', {q:v}), 0); });
     }});

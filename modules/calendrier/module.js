@@ -51,12 +51,12 @@ function contenuJours(debut, fin, tout = false){
 /* Un élément dans une case : un rendez-vous (violet), une tâche (vert, barrée si faite) ou le total des dépenses du jour ;
    glissable s'il peut changer de jour */
 function element(it){
-  if(it.type === 'depenses') return `<span class="cal-el dep" data-action="cal-voir-jour" data-j="${it.j}" tabindex="0" title="${esc(pluriel(it.liste.length, 'dépense'))}">−${esc(eur(somme(it.liste)))}</span>`;
-  if(it.type === 'mouvement') return `<span class="cal-el dep" data-action="cal-ouvrir" data-liste="mouvements" data-id="${esc(it.x.id)}" tabindex="0">${esc(it.x.libelle || 'Dépense')} · −${esc(eur(it.x.montant))}</span>`;
+  if(it.type === 'depenses') return `<span class="cal-el dep" data-action="cal-voir-jour" data-j="${it.j}" role="button" tabindex="0" title="${esc(pluriel(it.liste.length, 'dépense'))}">−${esc(eur(somme(it.liste)))}</span>`;
+  if(it.type === 'mouvement') return `<span class="cal-el dep" data-action="cal-ouvrir" data-liste="mouvements" data-id="${esc(it.x.id)}" role="button" tabindex="0">${esc(it.x.libelle || 'Dépense')} · −${esc(eur(it.x.montant))}</span>`;
   const e = it.x, tache = it.type === 'tache', repete = !tache && !!(e.recurrence || {}).freq;
   const texte = (it.heure ? heureTexte(it.heure) + ' ' : '') + (tache ? e.nom : e.titre);
   return `<span class="cal-el ${tache ? 'tache' : 'rdv'}${tache && e.fait ? ' fait' : ''}" data-action="cal-ouvrir" data-liste="${tache ? 'taches' : 'evenements'}" data-id="${esc(e.id)}" data-j="${it.j}"
-    ${repete ? '' : `data-glisser="${tache ? 'tache' : 'evenement'}"`} tabindex="0" title="${esc(texte)}">${tache ? `<i class="cal-case" aria-hidden="true"></i>` : ''}${esc(texte)}</span>`;
+    ${repete ? '' : `data-glisser="${tache ? 'tache' : 'evenement'}"`} role="button" tabindex="0" title="${esc(texte)}">${tache ? `<i class="cal-case" aria-hidden="true"></i>` : ''}${esc(texte)}</span>`;
 }
 function caseJour(j, l, {max, etiquette, hors = false}){
   const auj = aujourdhui(), plus = l.length - max;

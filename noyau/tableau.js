@@ -197,10 +197,15 @@ document.addEventListener('keydown', e => {
   ids.forEach(id => { viderChoix(id); redessiner(id); });
 });
 window.addEventListener('hashchange', () => ETATS.forEach(s => { s.choix.clear(); s.ancre = null; }));
+/* Une ligne ouverte au clavier : Entrée à l'appui, Espace au relâchement (comme un bouton ; la page ne défile pas) */
 document.addEventListener('keydown', e => {
-  if(e.key !== 'Enter') return;
+  if(e.key !== 'Enter' && e.key !== ' ') return;
   const tr = e.target.closest && e.target.closest('tr[data-tableau-ligne]');
-  if(tr && e.target === tr){ e.preventDefault(); ouvrirLigne(tr, e); }
+  if(tr && e.target === tr){ e.preventDefault(); if(e.key === 'Enter') ouvrirLigne(tr, e); }
+});
+document.addEventListener('keyup', e => {
+  if(e.key !== ' ' || !e.target.matches || !e.target.matches('tr[data-tableau-ligne]')) return;
+  e.preventDefault(); ouvrirLigne(e.target, e);
 });
 function ouvrirLigne(tr, e){
   const cfg = CONFIGS.get(tr.dataset.tableauLigne); if(!cfg || !cfg.ouvrir) return;

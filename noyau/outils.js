@@ -114,3 +114,17 @@ export function eur(n){ const x = arrondi2(n); return (Number.isInteger(x) ? FOR
 
 /* --- Taille d'un texte (Ko, Mo) --- */
 export const tailleLisible = n => !n ? '—' : n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' Ko' : FORMATS.nombre.format(n / 1048576) + ' Mo';
+
+/* --- Une liste de propositions sous un champ (@, #, tags, personnes) : dite aux lecteurs d'écran (motif « combobox »),
+   ouverte ou fermée, et la proposition active (celle qu'Entrée choisira), sans que le curseur quitte le champ ---
+   active = -1 : aucune (liste fermée). aria-expanded seulement sur un role="combobox" (un <textarea> ne peut pas l'être). */
+let nPropositions = 0;
+export function majPropositions(champ, boite, active = -1){
+  if(!champ || !boite) return;
+  if(!boite.id) boite.id = 'propositions-' + (++nPropositions);
+  champ.setAttribute('aria-controls', boite.id);
+  const ouverte = !boite.hidden, options = [...boite.querySelectorAll('[role="option"]')];
+  if(champ.getAttribute('role') === 'combobox') champ.setAttribute('aria-expanded', ouverte);
+  options.forEach((li, i) => { li.id = boite.id + '-' + i; li.classList.toggle('active', i === active); li.setAttribute('aria-selected', i === active); });
+  if(ouverte && options[active]) champ.setAttribute('aria-activedescendant', options[active].id); else champ.removeAttribute('aria-activedescendant');
+}

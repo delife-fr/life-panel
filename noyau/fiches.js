@@ -4,7 +4,7 @@
      « Ajouter ». Supprimer = corbeille (30 jours), avec « Annuler » dans le message.
    - Sur tout élément : son dossier (le « super tag »), ses tags et des attributs libres (un nom, une valeur inventés).
    Les sections enrichiront leur fiche dans leur lot ; celle-ci sert partout dès maintenant (capture, Idées, Aujourd'hui). */
-import {esc, dateISO, maintenant, aujourdhui, propreNom, cleNom, dateCourte, versDate, iso, norm} from './outils.js';
+import {esc, dateISO, maintenant, aujourdhui, propreNom, cleNom, dateCourte, versDate, iso, norm, majPropositions} from './outils.js';
 import {ico} from './icones.js';
 import {DB, FORMES, ajouter, modifie, retirer, assurerCategorie, assurerCompte, TEINTES} from './donnees.js';
 import {dossiersActifs, arbreChemins, lireChemin, couleurDossier, tousLesTags, listesTriees, categoriesFrequentes, compteParDefaut, toucherDossier, cocherTache, etatDocument, FUSEAUX, nomFuseau, contactsCites} from './calculs.js';
@@ -104,6 +104,8 @@ document.addEventListener('click', e => {
   boite.querySelectorAll('[data-couleur]').forEach(x => { const on = x === b; x.classList.toggle('choisie', on); x.setAttribute('aria-pressed', on); });
   boite.dispatchEvent(new Event('change', {bubbles:true}));
 });
+/* Un champ qui propose une liste pendant la frappe (tags, personnes) : voir majPropositions (outils.js) */
+const COMBOBOX = 'role="combobox" aria-autocomplete="list" aria-expanded="false"';
 const select = (id, options, v) => `<select id="${id}">${options.map(([o, t]) => `<option value="${esc(o)}"${String(v ?? '') === String(o) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
 function champ(f, d, x, liste){
   const id = idChamp(f, d.c), v = d.lit ? d.lit(x) : x[d.c], attrs = `id="${id}"${d.autofocus ? ' autofocus' : ''}`;
@@ -112,7 +114,7 @@ function champ(f, d, x, liste){
     case 'markdown': { const lire = !!(v || '').trim();
       html = `<div class="md-champ${lire ? '' : ' ecrire'}" data-md-champ><div class="md-onglets" role="group" aria-label="Affichage"><button type="button" data-md-mode="lire" aria-pressed="${lire}">Lire</button><button type="button" data-md-mode="ecrire" aria-pressed="${!lire}">Écrire</button></div>
         <article class="md" data-md-lire title="Double-clic pour écrire">${lire ? md(v, {cases:true, wiki:true}) : ''}</article><textarea ${attrs} rows="14" placeholder="Markdown : # titre, **gras**, - liste, - [ ] case…">${esc(v || '')}</textarea></div>`; break; }
-    case 'zone': html = d.mentions ? `<div class="avec-suggestions"><textarea ${attrs} rows="${d.lignes || 4}" data-mentions>${esc(v || '')}</textarea><ul class="suggestions" role="listbox" hidden></ul></div>`
+    case 'zone': html = d.mentions ? `<div class="avec-suggestions"><textarea ${attrs} rows="${d.lignes || 4}" data-mentions aria-autocomplete="list">${esc(v || '')}</textarea><ul class="suggestions" role="listbox" hidden></ul></div>`
       : `<textarea ${attrs} rows="${d.lignes || 4}">${esc(v || '')}</textarea>`; break;
     case 'date': html = `<div class="avec-vider"><input type="date" ${attrs} value="${esc(v || '')}"><button type="button" class="icone-btn petit" data-vider="${id}" aria-label="Vider la date" title="Vider">${ico('fermer', 14)}</button></div>`; break;
     case 'heure': html = `<input type="time" ${attrs} value="${esc(v || '')}">`; break;
@@ -129,7 +131,7 @@ function champ(f, d, x, liste){
     case 'liste': html = select(id, [['', '— aucune —'], ...listesTriees().map(l => [l.id, l.nom])], v || ''); break;
     case 'categorie': html = `<input type="text" ${attrs} value="${esc(v || '')}" list="${id}-l" placeholder="— sans catégorie —"><datalist id="${id}-l">${categoriesFrequentes().map(c => `<option value="${esc(c)}">`).join('')}</datalist>`; break;
     case 'compte': html = `<input type="text" ${attrs} value="${esc(v || '')}" list="${id}-l"><datalist id="${id}-l">${DB.comptes.map(c => `<option value="${esc(c.nom)}">`).join('')}</datalist>`; break;
-    case 'tags': html = `<div class="avec-suggestions"><input type="text" ${attrs} data-suggerer="tags" value="${esc((v || []).join(', '))}" placeholder="séparés par des virgules" autocomplete="off">
+    case 'tags': html = `<div class="avec-suggestions"><input type="text" ${attrs} ${COMBOBOX} data-suggerer="tags" value="${esc((v || []).join(', '))}" placeholder="séparés par des virgules" autocomplete="off">
       <ul class="suggestions" role="listbox" hidden></ul></div>`; break;
     case 'journal': { const l = x.id ? DB.journal.filter(j => j.contacts.includes(x.id)).sort((a, b) => (b.date + b.cree).localeCompare(a.date + a.cree)) : [];
       return `<div class="champ"><span class="etiquette">${esc(d.t)}</span>${l.length ? `<ul class="journal-fiche">${l.map(j => `<li><b>${esc(dateCourte(j.date))}</b> ${esc(j.texte)}</li>`).join('')}</ul>`
@@ -137,7 +139,7 @@ function champ(f, d, x, liste){
     case 'cases': html = `<div class="etapes" id="${id}">${(v || []).map(ligneEtape).join('')}</div>
       <button type="button" class="btn discret petit" data-etape-ajouter="${id}">${ico('plus', 14)}<span>Ajouter</span></button>`; break;
     /* 26/11 : les contacts proposés pendant la frappe, après chaque virgule, sans tenir compte des accents (comme les tags) */
-    case 'personnes': html = `<div class="avec-suggestions"><input type="text" ${attrs} data-suggerer="personnes" value="${esc((v || []).map(i => (DB.contacts.find(c => c.id === i) || {}).nom).filter(Boolean).join(', '))}" placeholder="noms séparés par des virgules" autocomplete="off">
+    case 'personnes': html = `<div class="avec-suggestions"><input type="text" ${attrs} ${COMBOBOX} data-suggerer="personnes" value="${esc((v || []).map(i => (DB.contacts.find(c => c.id === i) || {}).nom).filter(Boolean).join(', '))}" placeholder="noms séparés par des virgules" autocomplete="off">
       <ul class="suggestions" role="listbox" hidden></ul></div>`; break;
     case 'attributs': html = `<div class="attributs" id="${id}">${(v || []).map(ligneAttribut).join('')}</div>
       <button type="button" class="btn discret petit" data-attribut-ajouter="${id}">${ico('plus', 14)}<span>Ajouter un attribut</span></button>`; break;
@@ -319,22 +321,23 @@ function proposer(champ){
   const deja = new Set(champ.value.split(',').map(t => cleNom(t.replace(/^#/, ''))));
   propositions = src && q ? src.liste(q).filter(t => !deja.has(cleNom(t))).slice(0, 8) : [];
   choisie = 0; boite.hidden = !propositions.length;
-  boite.innerHTML = propositions.map((t, i) => `<li role="option" data-propose="${i}"${i ? '' : ' class="active"'}>${esc(src.texte(t))}</li>`).join('');
+  boite.innerHTML = propositions.map((t, i) => `<li role="option" data-propose="${i}">${esc(src.texte(t))}</li>`).join('');
+  majPropositions(champ, boite, 0);
 }
 function inserer(champ, i){
   const m = morceau(champ), t = propositions[i]; if(t === undefined) return;
   const apres = champ.value.slice(champ.selectionStart).replace(/^[^,]*/, '');
   champ.value = champ.value.slice(0, m.debut) + (m.debut ? ' ' : '') + t + ', ' + apres.replace(/^,\s*/, '');
   const pos = champ.value.length - apres.replace(/^,\s*/, '').length; champ.setSelectionRange(pos, pos); champ.focus();
-  propositions = []; champ.nextElementSibling.hidden = true;
+  propositions = []; champ.nextElementSibling.hidden = true; majPropositions(champ, champ.nextElementSibling);
 }
 document.addEventListener('input', e => { if(e.target.matches && e.target.matches('[data-suggerer]')) proposer(e.target); });
 document.addEventListener('keydown', e => {
   if(!(e.target.matches && e.target.matches('[data-suggerer]')) || !propositions.length) return;
   const boite = e.target.nextElementSibling;
   if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); choisie = (choisie + (e.key === 'ArrowDown' ? 1 : -1) + propositions.length) % propositions.length;
-    boite.querySelectorAll('li').forEach((li, i) => li.classList.toggle('active', i === choisie)); }
+    majPropositions(e.target, boite, choisie); }
   else if(e.key === 'Enter' || e.key === 'Tab'){ e.preventDefault(); inserer(e.target, choisie); }
-  else if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); propositions = []; boite.hidden = true; }
+  else if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); propositions = []; boite.hidden = true; majPropositions(e.target, boite); }
 }, true);
 document.addEventListener('mousedown', e => { const li = e.target.closest && e.target.closest('[data-propose]'); if(!li) return; e.preventDefault(); inserer(li.closest('.avec-suggestions').querySelector('input'), Number(li.dataset.propose)); });

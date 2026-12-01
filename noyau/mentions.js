@@ -2,7 +2,7 @@
    page d'un dossier, fiche d'une entrée) : la liste des contacts ou des tags qui commencent par ce qui est tapé.
    Un champ en profite s'il porte data-mentions et se trouve dans un .avec-suggestions qui contient une ul.suggestions
    (champAjout(…, {mentions:true}) et le champ de fiche {mentions:true} les posent). Repris du Journal du Carnet. */
-import {esc, norm} from './outils.js';
+import {esc, norm, majPropositions} from './outils.js';
 import {DB} from './donnees.js';
 import {tousLesTags} from './calculs.js';
 
@@ -13,7 +13,7 @@ function morceauTape(champ){
   const avant = champ.value.slice(0, champ.selectionStart), m = avant.match(/(^|\s)([@#])((?:[\p{L}\d_'-]+(?: [\p{L}\d_'-]+){0,3})?)$/u);
   return m ? {signe:m[2], texte:m[3], debut:avant.length - m[3].length - 1} : null;
 }
-function fermer(){ if(champActif){ const b = boiteDe(champActif); if(b) b.hidden = true; } propositions = []; }
+function fermer(){ if(champActif){ const b = boiteDe(champActif); if(b){ b.hidden = true; majPropositions(champActif, b); } } propositions = []; }
 function proposer(champ){
   const boite = boiteDe(champ); if(!boite) return;
   champActif = champ;
@@ -25,7 +25,8 @@ function proposer(champ){
   }
   choisie = 0;
   boite.hidden = !propositions.length;
-  boite.innerHTML = propositions.map((p, i) => `<li role="option" data-mention="${i}"${i === 0 ? ' class="active" aria-selected="true"' : ''}>${esc(p.texte)}</li>`).join('');
+  boite.innerHTML = propositions.map((p, i) => `<li role="option" data-mention="${i}">${esc(p.texte)}</li>`).join('');
+  majPropositions(champ, boite, 0);
 }
 function inserer(champ, i){
   const m = morceauTape(champ), p = propositions[i]; if(!m || !p) return;
@@ -39,7 +40,7 @@ document.addEventListener('keydown', e => {
   if(!avecMentions(e.target) || !propositions.length || e.target !== champActif) return;
   const boite = boiteDe(e.target);
   if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); choisie = (choisie + (e.key === 'ArrowDown' ? 1 : -1) + propositions.length) % propositions.length;
-    boite.querySelectorAll('li').forEach((li, i) => { li.classList.toggle('active', i === choisie); li.setAttribute('aria-selected', i === choisie); }); }
+    majPropositions(e.target, boite, choisie); }
   else if(e.key === 'Enter' || e.key === 'Tab'){ e.preventDefault(); e.stopPropagation(); inserer(e.target, choisie); }
   else if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); fermer(); }   /* ferme la liste, pas la fiche */
 }, true);
