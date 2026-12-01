@@ -8,9 +8,11 @@ d'assemblage. Servie par GitHub Pages. Les données vivent dans le dépôt priv�
 - `main` : la **v5**, en service depuis la bascule du 24/11 (https://panel.alexishocini.fr/) ; GitHub Pages publie tout
   ce qui arrive sur `main`. L'ancienne **v4.9** est gardée dans le dossier `v49/` (…/v49/), sans synchro : ses données
   sont à part (base « lifepanel-v49 ») et elle refuse d'écrire un donnees.json de VERSION 24.
-- On travaille sur une branche (`beta`, ou la branche `claude/…` d'une session), puis on la fusionne dans `main` pour
-  publier. Toujours partir de `main` à jour : des changements y arrivent parfois directement (le 24-25/11, ceux faits
-  avec Grok : case Drive, nouvel arbre des chemins).
+- On travaille sur une branche (la branche `claude/…` d'une session, ou `beta`), puis on la fusionne dans `main` pour
+  publier (une pull request par changement, fusionnée quand l'utilisateur le dit). Toujours partir de `main` à jour : des
+  changements y arrivent parfois directement (le 24-25/11, ceux faits avec Grok : case Drive, nouvel arbre des chemins).
+  `beta` n'a pas bougé depuis le 24/11 (31 publications de retard le 1/12) : la remettre au niveau de `main` avant de
+  s'en servir.
 - Référence v4.9 pour reprendre du code : **`v49/index.html`** (sections A à Q : données, utilitaires, calculs, pages,
   routeur, fenêtres, actions, focus, palette, recherche, fichiers, Drive, synchro GitHub, notifications).
   Attention : depuis la bascule, `index.html` à la racine de `main` est la coquille de la v5.
@@ -82,12 +84,19 @@ page reste sur « Chargement… ».
   les dossiers par ordre alphabétique, **sans leur chemin** (il prenait trop de place). Les compteurs du sous-menu d'un
   dossier sont dans une petite pastille ronde.
 - **Cases à cocher carrées** (comme le prototype). **Aide « ? »** en haut à droite (modules/aide) : raccourcis et gestes,
-  à tenir à jour quand un geste arrive. **Tags d'une fiche** : après une virgule, les tags existants sont proposés.
+  à tenir à jour quand un geste arrive. **Tags d'une fiche** (et, depuis le 26/11, **Personnes** d'un rendez-vous) :
+  après chaque virgule, les tags existants (ou les contacts) sont proposés pendant la frappe, sans tenir compte des accents
+  ni des majuscules (`data-suggerer="tags" | "personnes"` dans fiches.js ; jamais la liste `<datalist>` du navigateur,
+  qui ne cherche que sur tout le champ et tient compte des accents).
 - **Calendrier** : « Afficher » (24/11 : des cases sur une ligne, juste à droite de ‹ période › ; dans Agenda, juste à
   droite de la recherche ; sur téléphone, la ligne passe dessous) : Rendez-vous, Tâches, Dépenses, retenu sur cet appareil ; les dépenses (comptes pointés) sont cachées au départ, une ligne par jour avec le
   total, un clic montre le jour. Pas d'anniversaires ni d'échéances de documents (décision du tour 1).
 - **Rendez-vous** : « Heure de » (là où je suis, Paris, Athènes : FUSEAUX dans calculs.js) et Personnes, comme la v4.9 ;
-  partout l'heure d'ici (heureIci, texteHeures), l'heure du fuseau entre parenthèses.
+  partout l'heure d'ici (heureIci, texteHeures), l'heure du fuseau entre parenthèses. **Personnes** (26/11) : un contact
+  se propose dès qu'un mot de son nom commence par ce qui est tapé (« letis » → « Létiss », comme la liste « @ » du
+  journal) ; un nom tapé sans le choisir est gardé s'il ne désigne qu'un contact (contactDit). Une colonne « Personnes »
+  (`personnes()` de colonnes.js, la même que celle du journal) dans tout tableau de rendez-vous (page d'un dossier) et
+  dans Calendrier › Agenda ; la recherche globale et celle des tableaux trouvent un rendez-vous par ses personnes.
 - **Repris de la v4.9 (23/11)** : import d'un relevé bancaire CSV (Finance › Mouvements, modules/finance/releve.js),
   import vCard (Contacts, modules/contacts/vcard.js), finances en CSV et retour à la copie de secours (Réglages › Données),
   « Renouvelé » et « Créer une tâche » dans la fiche d'un document, « Répéter » dans celle d'une dépense
@@ -195,7 +204,9 @@ page reste sur « Chargement… ».
 - **Journal** : nouvelle liste `journal` dans les données ({date, texte, contacts, tags, projet}) ; la seule différence avec
   la lecture de la v4.9 (vérifié avant la bascule).
 - **Téléphone** : à décider par Claude, l'utilisateur pense d'abord au PC.
-- **Recherche** : pour chercher, pas pour créer ; Entrée ouvre la page de résultats de la v4.9, tous types, #tag compris.
+- **Recherche** : pour chercher, pas pour créer ; Entrée ouvre la page de résultats de la v4.9, tous types, #tag compris
+  (TEXTES de modules/recherche : un rendez-vous se trouve aussi par le nom de ses personnes, une entrée du journal par ses
+  « @Nom »).
 - **Finance** : celle de la v4.9, dont le graphique par catégorie et le clic qui retire une catégorie du calcul.
 - **Contacts** : le tableau de la v4.8.
 - Plus tard (modules à activer) : Objectifs, Rappels à part, Inventaire, routines, filtres enregistrés, factures, soldes,
@@ -216,7 +227,8 @@ noyau/
   interface.js        coquille, rendre(), sous-menu, couleur de section, fiche au centre (ouvrirFiche), confirmer(), toast(),
                       champAjout() (ligne « ajouter vite »), thème, clics, clavier
   tableau.js          le tableau commun (recherche, tri, colonnes vides cachées, attributs en colonnes, paquets de 50,
-                      sélection Ctrl + clic, cartes sur téléphone)
+                      sélection Ctrl + clic, cartes sur téléphone ; un tableau qui se plie, une recherche partagée entre
+                      deux tableaux avec rechercheDe, un dépôt sur certaines lignes seulement avec depot:x => …)
   affichage.js        dossier (carré de couleur + nom), tags, lien de document (Drive compris), téléphone, e-mail
   finance.js          comptes pointés, dépenses d'une période, l'anneau par catégorie (Finance et Aujourd'hui)
   fichiers.js         choisir un fichier sur l'appareil (texte décodé), en télécharger un, cellule CSV
@@ -225,7 +237,8 @@ noyau/
   drive.js            Google Drive : connexion, dossiers et fichiers (parents), déplacer, créer, renommer, corbeille, type
   colonnes.js         les colonnes de chaque type d'élément et le texte où chercher, communs à tous les tableaux
   glisser.js          le glisser-déposer (souris et doigt) : glisserType(type, {depot}), [data-glisser], [data-depot]
-  fiches.js           la fiche de chaque type d'élément (TYPES_ELEMENT), avec dossier, tags et attributs libres
+  fiches.js           la fiche de chaque type d'élément (TYPES_ELEMENT), avec dossier, tags et attributs libres ; ce qui
+                      est proposé après chaque virgule (tags, personnes) ; « Retirer le lien » d'un document lié au Drive
   capture.js          « Noter » en une phrase (bouton +, touche C), et le rangement d'une idée
   mentions.js         « @ » (contacts) et « # » (tags) proposés pendant la frappe d'une entrée du journal
   markdown.js         la liseuse Markdown de la v4.9 (md, basculerCaseMd), [[liens]] entre notes
