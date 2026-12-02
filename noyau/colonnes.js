@@ -6,7 +6,7 @@ import {esc, eur, aujourdhui, dateCourte, jourCourt, majuscule, heureTexte, deca
 import {ico} from './icones.js';
 import {DB} from './donnees.js';
 import {nomListe, nomDossier, estEnRetard, couleurCategorie, joursAvantAnniv, etatDocument, texteEcheance, cheminDossier, texteHeures} from './calculs.js';
-import {puceDossier, puceTags, lienDocument, lienTel, lienMail} from './affichage.js';
+import {puceDossier, puceTags, lienDocument, lienTel, lienMail, lienCarte} from './affichage.js';
 import {colonnesAttributs} from './tableau.js';
 import {typeDocument} from './drive.js';
 
@@ -36,7 +36,7 @@ const COLONNES = {
     {id:'titre', titre:'Rendez-vous', tel:'titre', valeur:e => e.titre, html:e => esc(e.titre) + (e.recurrence && e.recurrence.freq ? ` <span class="faible" title="Se répète">${ico('repeter', 13)}</span>` : '')},
     {id:'date', titre:'Date', tel:'droite', garder:true, valeur:e => e.date + ' ' + (e.heure || ''), html:e => quand(e.date)},
     {id:'heure', titre:'Heure', html:e => e.heure ? esc(texteHeures(e, e.date)) : '—'},
-    {id:'lieu', titre:'Lieu', valeur:e => e.lieu, html:e => esc(e.lieu) || '—'}, personnes(e => e.contacts), dossier, tags],
+    {id:'lieu', titre:'Lieu', valeur:e => e.lieu, html:e => lienCarte(e.lieu) || '—'}, personnes(e => e.contacts), dossier, tags],
   notes:() => [
     {id:'titre', titre:'Titre', tel:'titre', valeur:n => n.titre, html:n => esc(n.titre)},
     {id:'extrait', titre:'Extrait', html:n => texteNote(n) ? `<span class="extrait">${esc(texteNote(n))}</span>` : '—'},

@@ -90,6 +90,12 @@ page reste sur « Chargement… ».
   vide), `champChoix` quand on peut aussi écrire un nouveau nom (catégorie, compte). La liste est un popover placé par
   `placerListe` : sous le champ, ou au-dessus quand la place manque, jamais coupée par une fiche, au moins aussi large
   que le champ. Clavier comme la liste du navigateur (↓, Début, Fin, premières lettres d'un nom, Entrée, Échap).
+- **Liens cliquables** (2/12, à la demande) : un lieu ou une adresse (rendez-vous, contact : `lien:'carte'` d'un champ de
+  TYPES_ELEMENT) ouvre Google Maps ; un lien (rendez-vous, document : `drive:…` ouvre la recherche du Drive), un téléphone,
+  un e-mail s'ouvrent aussi. Dans une fiche, un tel champ rempli se montre en lien bleu ; le crayon, un clic à côté du lien
+  ou sur son libellé le rouvre pour l'écrire, et il redevient un lien quand on le quitte (`champLien`, fiches.js). Dans
+  les tableaux de rendez-vous, Calendrier › Agenda et Aujourd'hui, le lieu est un lien Google Maps (`lienCarte`,
+  affichage.js) ; téléphone, e-mail et lien d'un document l'étaient déjà dans les tableaux.
 - **Cases à cocher carrées** (comme le prototype). **Aide « ? »** en haut à droite (modules/aide) : raccourcis et gestes,
   à tenir à jour quand un geste arrive. **Tags d'une fiche** (et, depuis le 26/11, **Personnes** d'un rendez-vous) :
   après chaque virgule, les tags existants (ou les contacts) sont proposés pendant la frappe, sans tenir compte des accents
@@ -252,7 +258,8 @@ noyau/
   tableau.js          le tableau commun (recherche, tri, colonnes vides cachées, attributs en colonnes, paquets de 50,
                       sélection Ctrl + clic, cartes sur téléphone ; un tableau qui se plie, une recherche partagée entre
                       deux tableaux avec rechercheDe, un dépôt sur certaines lignes seulement avec depot:x => …)
-  affichage.js        dossier (carré de couleur + nom), tags, lien de document (Drive compris), téléphone, e-mail
+  affichage.js        dossier (carré de couleur + nom), tags, lien de document (Drive compris), téléphone, e-mail, lieu
+                      (Google Maps)
   finance.js          comptes pointés, dépenses d'une période, l'anneau par catégorie (Finance et Aujourd'hui)
   fichiers.js         choisir un fichier sur l'appareil (texte décodé), en télécharger un, cellule CSV
   synchro.js          la synchro GitHub de la v4.9 (donnees.json), l'icône nuage
@@ -261,7 +268,8 @@ noyau/
   colonnes.js         les colonnes de chaque type d'élément et le texte où chercher, communs à tous les tableaux
   glisser.js          le glisser-déposer (souris et doigt) : glisserType(type, {depot}), [data-glisser], [data-depot]
   fiches.js           la fiche de chaque type d'élément (TYPES_ELEMENT), avec dossier, tags et attributs libres ; ce qui
-                      est proposé après chaque virgule (tags, personnes) ; « Retirer le lien » d'un document lié au Drive
+                      est proposé après chaque virgule (tags, personnes) ; « Retirer le lien » d'un document lié au Drive ;
+                      la liste déroulante du site (deroulant, champChoix, placerListe) ; les champs montrés en lien
   capture.js          « Noter » en une phrase (bouton +, touche C), et le rangement d'une idée
   mentions.js         « @ » (contacts) et « # » (tags) proposés pendant la frappe d'une entrée du journal
   markdown.js         la liseuse Markdown de la v4.9 (md, basculerCaseMd), [[liens]] entre notes

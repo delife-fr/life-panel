@@ -25,3 +25,7 @@ export function lienDocument(url){
 }
 export const lienTel = n => { const t = String(n || '').replace(/[^\d+]/g, ''); return n ? `<a class="lien-externe" href="tel:${esc(t)}">${esc(n)}</a>` : ''; };
 export const lienMail = m => m ? `<a class="lien-externe" href="mailto:${esc(m)}">${esc(m)}</a>` : '';
+/* Un lieu ou une adresse : un clic l'ouvre dans Google Maps (2/12) ; une adresse sur plusieurs lignes y part en une ligne */
+export const adresseCarte = t => { const q = String(t || '').split('\n').map(s => s.trim()).filter(Boolean).join(', ');
+  return q ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q) : ''; };
+export const lienCarte = t => { const h = adresseCarte(t); return h ? `<a class="lien-externe" href="${esc(h)}" target="_blank" rel="noopener noreferrer" title="Ouvrir dans Google Maps">${ico('lieu', 13)}<span>${esc(String(t).trim().replace(/\s*\n\s*/g, ', '))}</span></a>` : ''; };

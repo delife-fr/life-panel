@@ -6,7 +6,8 @@
    Les sections enrichiront leur fiche dans leur lot ; celle-ci sert partout dès maintenant (capture, Idées, Aujourd'hui). */
 import {esc, dateISO, maintenant, aujourdhui, propreNom, cleNom, dateCourte, versDate, iso, norm, majPropositions} from './outils.js';
 import {ico} from './icones.js';
-import {DB, FORMES, ajouter, modifie, retirer, assurerCategorie, assurerCompte, TEINTES} from './donnees.js';
+import {DB, FORMES, ajouter, modifie, retirer, assurerCategorie, assurerCompte, TEINTES, normaliserLien} from './donnees.js';
+import {adresseCarte, adresseDocument} from './affichage.js';
 import {dossiersActifs, arbreChemins, lireChemin, couleurDossier, tousLesTags, listesTriees, categoriesFrequentes, couleurCategorie, compteParDefaut, toucherDossier, cocherTache, etatDocument, FUSEAUX, nomFuseau, contactsCites} from './calculs.js';
 import {ouvrirFiche, fermerFiche, toast} from './interface.js';
 import {actionNoyau} from './modules.js';
@@ -23,7 +24,7 @@ export const TYPES_ELEMENT = {
     {c:'jusqua', t:'Jusqu’au (si répété)', k:'date', demi:true, lit:x => (x.recurrence || {}).jusqua || ''},
     {c:'rappel', t:'Rappel', k:'choix', options:[['', 'Aucun'], ['15', '15 min avant'], ['60', '1 h avant'], ['1440', 'La veille']], demi:true},
     {c:'fuseau', t:'Heure de', k:'choix', demi:true, options:x => [['', 'Là où je suis'], ...FUSEAUX, ...(x.fuseau && !FUSEAUX.some(f => f[0] === x.fuseau) ? [[x.fuseau, nomFuseau(x.fuseau)]] : [])]},
-    {c:'lieu', t:'Lieu', k:'texte', demi:true}, {c:'lien', t:'Lien (visio, page web)', k:'url'}, {c:'contacts', t:'Personnes', k:'personnes'}, {c:'note', t:'Note', k:'zone', lignes:3}, ...COMMUNS]},
+    {c:'lieu', t:'Lieu', k:'texte', demi:true, lien:'carte'}, {c:'lien', t:'Lien (visio, page web)', k:'url'}, {c:'contacts', t:'Personnes', k:'personnes'}, {c:'note', t:'Note', k:'zone', lignes:3}, ...COMMUNS]},
   mouvements:{nom:'Dépense', une:'une dépense', champs:[{c:'type', t:'Type', k:'choix', options:[['depense', 'Dépense'], ['revenu', 'Entrée d’argent']], demi:true}, {c:'montant', t:'Montant (€)', k:'montant', demi:true},
     {c:'libelle', t:'Libellé', k:'texte'}, {c:'date', t:'Date', k:'date', demi:true}, {c:'compte', t:'Compte', k:'compte', demi:true}, {c:'categorie', t:'Catégorie', k:'categorie'},
     {c:'note', t:'Note', k:'zone', lignes:2}, ...COMMUNS],
@@ -31,7 +32,7 @@ export const TYPES_ELEMENT = {
   /* la note se lit mise en forme (la liseuse Markdown de la v4.9), « Écrire » montre le texte ; grande fiche */
   notes:{nom:'Note', une:'une note', large:true, champs:[{c:'titre', t:'Titre', k:'texte'}, {c:'contenu', t:'Contenu', k:'markdown'}, ...COMMUNS]},
   contacts:{nom:'Contact', une:'un contact', champs:[{c:'nom', t:'Nom', k:'texte'}, {c:'telephone', t:'Téléphone', k:'tel', demi:true}, {c:'autreTelephone', t:'Autre téléphone', k:'tel', demi:true},
-    {c:'email', t:'E-mail', k:'email'}, {c:'anniversaire', t:'Anniversaire', k:'date', demi:true}, {c:'adresse', t:'Adresse', k:'zone', lignes:2},
+    {c:'email', t:'E-mail', k:'email'}, {c:'anniversaire', t:'Anniversaire', k:'date', demi:true}, {c:'adresse', t:'Adresse', k:'zone', lignes:2, lien:'carte'},
     {c:'journal', t:'Journal', k:'journal'}, ...COMMUNS]},   /* v5 : plus de Nouvelles ni d'À lui dire, À répondre, Idées (gardés dans les données) */
   documents:{nom:'Document', une:'un document', champs:[{c:'titre', t:'Titre', k:'texte'}, {c:'url', t:'Lien (site ou drive:chemin)', k:'url'},
     {c:'echeance', t:'Échéance', k:'date', demi:true}, {c:'preavis', t:'Préavis (jours)', k:'nombre', demi:true}, {c:'note', t:'Note', k:'zone', lignes:3}, ...COMMUNS],
@@ -214,6 +215,36 @@ document.addEventListener('keydown', e => {
   else if(e.key === 'Escape' && ouvert){ e.preventDefault(); e.stopPropagation(); fermerChoix(); }   /* Échap ferme la liste, pas la fiche */
   else if(e.key === 'Tab' && ouvert) fermerChoix();
 }, true);
+/* --- Un champ qui est aussi un lien (2/12) : rempli, il se montre en lien bleu (un lieu ou une adresse ouvre Google Maps, un
+   lien le site ou la visio, un téléphone appelle, un e-mail l'écrit) et le crayon (ou un clic à côté du lien) le rouvre pour
+   l'écrire ; quitté, il redevient un lien. Vide, c'est un champ ordinaire. --- */
+const GENRE_LIEN = {url:'web', tel:'tel', email:'mail'};
+const LIENS = {
+  carte:{ico:'lieu', href:adresseCarte, titre:'Ouvrir dans Google Maps', dehors:true},
+  web:{ico:'externe', href:v => adresseDocument(normaliserLien(v)), titre:'Ouvrir', dehors:true},   /* drive:… ouvre la recherche du Drive */
+  tel:{ico:'tel', href:v => 'tel:' + v.replace(/[^\d+]/g, ''), titre:'Appeler'},
+  mail:{ico:'mail', href:v => 'mailto:' + v.trim(), titre:'Écrire un e-mail'}
+};
+function vueLien(genre, v){
+  const g = LIENS[genre], t = String(v || '').trim(), h = t ? g.href(t) : '';
+  return h ? `<a class="lien-externe" href="${esc(h)}"${g.dehors ? ' target="_blank" rel="noopener noreferrer"' : ''} title="${esc(g.titre)}">${ico(g.ico, 15)}<span>${esc(t)}</span></a>`
+    : `<span class="champ-lien-texte">${esc(t)}</span>`;   /* pas une adresse valable (ex. un chemin sur l'ordinateur) : le texte seul */
+}
+const champLien = (genre, html, v, nom) => `<div class="champ-lien${String(v || '').trim() ? '' : ' ecrire'}" data-champ-lien="${genre}"><div class="champ-lien-vue">${vueLien(genre, v)}
+  <button type="button" class="icone-btn petit" data-lien-modifier aria-label="Modifier : ${esc(nom)}" title="Modifier">${ico('modifier', 15)}</button></div>${html}</div>`;
+function ecrireLien(z){ z.classList.add('ecrire'); const c = z.querySelector('input, textarea'); c.focus(); c.setSelectionRange(c.value.length, c.value.length); }
+document.addEventListener('click', e => {
+  const z = e.target.closest && e.target.closest('.champ-lien:not(.ecrire)');
+  if(z){ if(e.target.closest('[data-lien-modifier]') || !e.target.closest('a')) ecrireLien(z); return; }
+  /* le libellé d'un champ montré en lien : il rouvre le champ (son <input> caché ne peut pas prendre le clavier) */
+  const l = e.target.closest && e.target.closest('label[for]'), c = l && document.getElementById(l.htmlFor), zc = c && c.closest('.champ-lien:not(.ecrire)');
+  if(zc){ e.preventDefault(); ecrireLien(zc); }
+});
+document.addEventListener('focusout', e => {
+  const z = e.target.closest && e.target.closest('.champ-lien.ecrire'); if(!z || !e.target.matches('input, textarea') || !e.target.value.trim()) return;
+  z.querySelector('.champ-lien-vue').firstElementChild.outerHTML = vueLien(z.dataset.champLien, e.target.value); z.classList.remove('ecrire');
+});
+
 /* Les champs qui s'ouvrent en liste : leur libellé n'a pas de « for » (il nomme le bouton de la liste, par aria-labelledby) */
 const EN_LISTE = new Set(['choix', 'dossier', 'chemin', 'liste']);
 function champ(f, d, x, liste){
@@ -254,6 +285,7 @@ function champ(f, d, x, liste){
       <button type="button" class="btn discret petit" data-attribut-ajouter="${id}">${ico('plus', 14)}<span>Ajouter un attribut</span></button>`; break;
     default: html = `<input type="text" ${attrs} value="${esc(v || '')}">`;
   }
+  const genre = d.lien || GENRE_LIEN[d.k]; if(genre) html = champLien(genre, html, v, d.t);
   return `<div class="champ${d.demi ? ' demi' : ''}${d.quart ? ' quart' : ''}"><label ${EN_LISTE.has(d.k) ? `id="${id}-e"` : `for="${id}"`}>${esc(d.t)}</label>${html}</div>`;
 }
 const ligneAttribut = (a = {nom:'', valeur:''}) => `<div class="attribut"><input type="text" class="a-nom" value="${esc(a.nom)}" placeholder="Nom (ex. Téléphone pro)" aria-label="Nom de l’attribut">

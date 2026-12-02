@@ -14,7 +14,7 @@ import {lien} from '../../noyau/adresses.js';
 import {lireCapture} from '../../noyau/capture.js';
 import '../../noyau/fiches.js';
 
-import {puceDossier, puceTags} from '../../noyau/affichage.js';
+import {puceDossier, puceTags, lienCarte} from '../../noyau/affichage.js';
 import {depenses, dans, somme, parCategorie} from '../../noyau/finance.js';
 
 /* Toute la ligne s'ouvre d'un clic ; au clavier et pour les lecteurs d'écran, c'est son titre qui est le bouton (une ligne
@@ -25,7 +25,7 @@ function ligneRdv(ev){
   const j = aujourdhui(), h = heureIci(ev, j), passe = h && (heureIci(ev, j, true) || h) < new Date().toTimeString().slice(0, 5);
   return `<li class="ligne-jour rdv${passe ? ' passe' : ''}" ${ouvrir('evenements', ev.id)}>
     <span class="heure">${h ? esc(heureTexte(h)) : 'journée'}</span>
-    <span class="corps"><span class="t" ${ouvrir('evenements', ev.id)} ${BOUTON}>${esc(ev.titre)}</span>${ev.lieu || ev.projet ? `<span class="s">${ev.lieu ? esc(ev.lieu) : ''}${puceDossier(ev.projet)}</span>` : ''}</span></li>`;
+    <span class="corps"><span class="t" ${ouvrir('evenements', ev.id)} ${BOUTON}>${esc(ev.titre)}</span>${ev.lieu || ev.projet ? `<span class="s">${ev.lieu ? lienCarte(ev.lieu) : ''}${puceDossier(ev.projet)}</span>` : ''}</span></li>`;
 }
 function ligneTache(t){
   const retard = estEnRetard(t), quand = retard ? (ecartJours(t.date) === 1 ? 'depuis hier' : 'depuis ' + jourCourt(t.date)) : '';
