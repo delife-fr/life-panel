@@ -7,7 +7,7 @@
 import {esc, dateISO, maintenant, aujourdhui, propreNom, cleNom, dateCourte, versDate, iso, norm, majPropositions} from './outils.js';
 import {ico} from './icones.js';
 import {DB, FORMES, ajouter, modifie, retirer, assurerCategorie, assurerCompte, TEINTES} from './donnees.js';
-import {dossiersActifs, arbreChemins, lireChemin, couleurDossier, tousLesTags, listesTriees, categoriesFrequentes, compteParDefaut, toucherDossier, cocherTache, etatDocument, FUSEAUX, nomFuseau, contactsCites} from './calculs.js';
+import {dossiersActifs, arbreChemins, lireChemin, couleurDossier, tousLesTags, listesTriees, categoriesFrequentes, couleurCategorie, compteParDefaut, toucherDossier, cocherTache, etatDocument, FUSEAUX, nomFuseau, contactsCites} from './calculs.js';
 import {ouvrirFiche, fermerFiche, toast} from './interface.js';
 import {actionNoyau} from './modules.js';
 import {md, basculerCaseMd} from './markdown.js';
@@ -64,14 +64,40 @@ export function deroulant(id, options, valeur, {vide = '— aucun —'} = {}){
     return h + `<li role="option" tabindex="-1" data-deroulant-v="${esc(o.v)}" aria-selected="${o.v === (valeur || '')}"${o.retrait ? ` style="padding-left:${10 + o.retrait * 18}px"` : ''}>${lab(o)}</li>`; }).join('');
   const cur = options.find(o => o.v === valeur);
   return `<div class="deroulant" id="${id}" data-valeur="${esc(valeur || '')}"><button type="button" class="deroulant-bouton" aria-haspopup="listbox" aria-expanded="false">${cur ? lab(cur) : `<span class="faible">${esc(vide)}</span>`}${ico('bas', 14)}</button>
-    <ul class="deroulant-liste" role="listbox" hidden>${items}</ul></div>`;
+    <ul class="deroulant-liste" role="listbox" popover="manual">${items}</ul></div>`;
 }
+/* Une liste ouverte (dossier, chemin, catégorie, compte) est un popover : dans la couche du dessus, elle n'est plus coupée par
+   le bas de la fiche (2/12 : la liste des dossiers, dernier champ de la fiche, se cachait sous le bord ; il fallait faire
+   défiler la fiche pour la voir). Sous son champ, ou au-dessus quand la place manque dessous ; jamais plus haute que la
+   place qui reste : c'est la liste qui défile, pas la fiche. Placée à la main (l'ancrage CSS manque encore à Firefox). */
+const ouverte = l => l.matches(':popover-open');
+function placerListe(l, ancre){
+  const r = ancre.getBoundingClientRect(), h = innerHeight, ecart = 4, marge = 8;
+  if(r.bottom < 0 || r.top > h) return;
+  l.style.maxHeight = 'none';
+  const voulue = l.offsetHeight, dessous = h - r.bottom - ecart - marge, dessus = r.top - ecart - marge;
+  const enHaut = voulue > dessous && dessus > dessous;
+  Object.assign(l.style, {left:r.left + 'px', width:r.width + 'px', top:enHaut ? 'auto' : r.bottom + ecart + 'px', bottom:enHaut ? h - r.top + ecart + 'px' : 'auto',
+    maxHeight:Math.max(120, Math.min(voulue, enHaut ? dessus : dessous, Math.max(320, h * .6))) + 'px'});
+}
+/* Faire voir une ligne de la liste sans faire défiler autre chose (centrée à l'ouverture) */
+function montrerLigne(l, li, centrer = false){
+  if(!li) return;
+  if(centrer) l.scrollTop = li.offsetTop - (l.clientHeight - li.offsetHeight) / 2;
+  else if(li.offsetTop < l.scrollTop) l.scrollTop = li.offsetTop - 4;
+  else if(li.offsetTop + li.offsetHeight > l.scrollTop + l.clientHeight) l.scrollTop = li.offsetTop + li.offsetHeight - l.clientHeight + 4;
+}
+/* La fiche défile ou la fenêtre change de taille : la liste ouverte suit son champ */
+const suivre = e => { if(e.target.nodeType === 1 && e.target.closest('[popover].deroulant-liste')) return;
+  document.querySelectorAll('.deroulant-liste:popover-open').forEach(l => placerListe(l, l.parentElement.querySelector('.deroulant-bouton, input'))); };
+document.addEventListener('scroll', suivre, true); addEventListener('resize', suivre);
+addEventListener('lifepanel:fiche-fermee', () => { fermerDeroulants(); fermerChoix(); });
 /* Les dossiers, par leur nom seulement (le chemin prenait trop de place) */
 const optionsDossiers = courant => dossiersActifs().concat(DB.projets.filter(p => p.archive && p.id === courant))
   .map(p => ({v:p.id, texte:p.nom + (p.archive ? ' (fermé)' : ''), couleur:couleurDossier(p.id)}))
   .sort((a, b) => a.texte.localeCompare(b.texte, 'fr'));
 const optionsChemins = () => arbreChemins().map(c => ({v:c.join('/'), texte:c[c.length - 1], retrait:c.length - 1}));
-function fermerDeroulants(sauf = null){ document.querySelectorAll('.deroulant-liste:not([hidden])').forEach(l => { if(l.parentElement !== sauf){ l.hidden = true; l.previousElementSibling.setAttribute('aria-expanded', 'false'); } }); }
+function fermerDeroulants(){ document.querySelectorAll('.deroulant > .deroulant-liste:popover-open').forEach(l => { l.hidePopover(); l.previousElementSibling.setAttribute('aria-expanded', 'false'); }); }
 function choisirDans(li){
   const boite = li.closest('.deroulant'); boite.dataset.valeur = li.dataset.deroulantV;
   boite.querySelectorAll('[role="option"]').forEach(x => x.setAttribute('aria-selected', x === li));
@@ -80,8 +106,9 @@ function choisirDans(li){
 }
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('.deroulant-bouton');
-  if(b){ const l = b.nextElementSibling, ouvrir = l.hidden; fermerDeroulants(); l.hidden = !ouvrir; b.setAttribute('aria-expanded', ouvrir);
-    if(ouvrir){ const sel = l.querySelector('[aria-selected="true"]') || l.querySelector('[role="option"]'); if(sel){ sel.focus(); sel.scrollIntoView({block:'nearest'}); } } return; }
+  if(b){ const l = b.nextElementSibling, ouvrir = !ouverte(l); fermerDeroulants(); fermerChoix(); b.setAttribute('aria-expanded', ouvrir);
+    if(ouvrir){ l.showPopover(); placerListe(l, b); const sel = l.querySelector('[aria-selected="true"]') || l.querySelector('[role="option"]');
+      if(sel){ sel.focus({preventScroll:true}); montrerLigne(l, sel, true); } } return; }
   const li = e.target.closest && e.target.closest('[data-deroulant-v]'); if(li){ choisirDans(li); return; }
   if(!(e.target.closest && e.target.closest('.deroulant'))) fermerDeroulants();
 });
@@ -89,7 +116,7 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   const li = e.target.closest && e.target.closest('[data-deroulant-v]'); if(!li) return;
   const tous = [...li.parentElement.querySelectorAll('[role="option"]')], i = tous.indexOf(li);
-  if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); const n = tous[Math.max(0, Math.min(tous.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))]; n.focus(); }
+  if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); const n = tous[Math.max(0, Math.min(tous.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))]; n.focus({preventScroll:true}); montrerLigne(li.parentElement, n); }
   else if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); choisirDans(li); }
   else if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); const b = li.closest('.deroulant').querySelector('.deroulant-bouton'); fermerDeroulants(); b.focus(); }
 }, true);
@@ -106,6 +133,67 @@ document.addEventListener('click', e => {
 });
 /* Un champ qui propose une liste pendant la frappe (tags, personnes) : voir majPropositions (outils.js) */
 const COMBOBOX = 'role="combobox" aria-autocomplete="list" aria-expanded="false"';
+
+/* --- Catégorie et compte d'une dépense : on choisit dans la liste ou on écrit un nouveau nom (créé à l'enregistrement).
+   2/12 : la même liste que celle des dossiers, avec la couleur de chaque catégorie, à la place de la liste <datalist> du
+   navigateur (noire en thème nuit, sans couleur). Un clic ou ↓ montre tout ; écrire filtre, sans tenir compte des accents. --- */
+const pastilleCat = nom => { const c = couleurCategorie(nom);
+  return `<i class="pastille-cat${/-r$/.test(c) ? ' raye' : ''}" style="--c:var(--c-${esc(c.replace(/-r$/, ''))})"></i>`; };
+const CHOIX = {
+  categorie:{noms:categoriesFrequentes, marque:nom => DB.categories.some(c => cleNom(c) === cleNom(nom)) ? pastilleCat(nom) : ''},
+  compte:{noms:() => DB.comptes.map(c => c.nom)}
+};
+const champChoix = (attrs, v, source, vide = '') => { const m = CHOIX[source].marque;
+  return `<div class="choix-libre">${m ? `<span class="choix-marque" aria-hidden="true">${v ? m(v) : ''}</span>` : ''}<input type="text" ${attrs} ${COMBOBOX} data-choix="${source}" value="${esc(v || '')}" placeholder="${esc(vide)}" autocomplete="off">
+    <span class="choix-fleche" data-choix-fleche aria-hidden="true">${ico('bas', 14)}</span><ul class="deroulant-liste" role="listbox" popover="manual"></ul></div>`; };
+const listeChoix = champ => champ.parentElement.querySelector('.deroulant-liste');
+let choix = {champ:null, noms:[], active:-1};
+function ouvrirChoix(champ, filtrer){
+  const l = listeChoix(champ), src = CHOIX[champ.dataset.choix], q = filtrer ? norm(propreNom(champ.value)) : '';
+  const noms = src.noms().filter(n => !q || motsQuiCommencent(n, q));
+  if(!noms.length) return fermerChoix();
+  fermerDeroulants(); if(choix.champ && choix.champ !== champ) fermerChoix();
+  l.innerHTML = noms.map(n => `<li role="option" data-choix-v="${esc(n)}">${src.marque ? src.marque(n) : ''}<span>${esc(n)}</span></li>`).join('');
+  const actuelle = noms.findIndex(n => cleNom(n) === cleNom(champ.value));
+  choix = {champ, noms, active:q ? 0 : actuelle};
+  if(!ouverte(l)) l.showPopover();
+  placerListe(l, champ); majPropositions(champ, l, choix.active);
+  montrerLigne(l, l.children[choix.active], true);
+}
+function fermerChoix(){
+  const c = choix.champ; choix = {champ:null, noms:[], active:-1}; if(!c) return;
+  const l = listeChoix(c); if(ouverte(l)) l.hidePopover(); majPropositions(c, l);
+}
+const majMarque = champ => { const m = CHOIX[champ.dataset.choix].marque, z = champ.parentElement.querySelector('.choix-marque'); if(m && z) z.innerHTML = m(champ.value); };
+function choisirChoix(champ, nom){
+  champ.value = nom; majMarque(champ); fermerChoix();
+  champ.dispatchEvent(new Event('change', {bubbles:true}));   /* la fiche s'enregistre comme pour un champ quitté */
+}
+document.addEventListener('input', e => { if(e.target.matches && e.target.matches('[data-choix]')){ majMarque(e.target); ouvrirChoix(e.target, true); } });
+document.addEventListener('click', e => {
+  const f = e.target.closest && e.target.closest('[data-choix-fleche]');
+  if(f){ const champ = f.parentElement.querySelector('[data-choix]'); if(choix.champ === champ) fermerChoix(); else ouvrirChoix(champ, false); champ.focus(); return; }
+  if(e.target.matches && e.target.matches('[data-choix]') && choix.champ !== e.target) ouvrirChoix(e.target, false);
+});
+/* Un appui dans la liste garde le clavier dans le champ (sinon le champ se quitterait et la liste se fermerait) */
+document.addEventListener('mousedown', e => {
+  if(e.target.closest && e.target.closest('[data-choix-fleche]')){ e.preventDefault(); return; }
+  const l = e.target.closest && e.target.closest('.choix-libre > .deroulant-liste'); if(!l) return;
+  e.preventDefault(); const li = e.target.closest('[data-choix-v]'); if(li) choisirChoix(l.parentElement.querySelector('[data-choix]'), li.dataset.choixV);
+});
+document.addEventListener('focusout', e => { if(e.target === choix.champ) fermerChoix(); });
+document.addEventListener('keydown', e => {
+  const champ = e.target; if(!(champ.matches && champ.matches('[data-choix]'))) return;
+  const ouvert = choix.champ === champ;
+  if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault();
+    if(!ouvert) return ouvrirChoix(champ, false);
+    const n = choix.noms.length, l = listeChoix(champ);
+    choix.active = choix.active < 0 ? (e.key === 'ArrowDown' ? 0 : n - 1) : Math.max(0, Math.min(n - 1, choix.active + (e.key === 'ArrowDown' ? 1 : -1)));
+    majPropositions(champ, l, choix.active); montrerLigne(l, l.children[choix.active]); }
+  else if(e.key === 'Enter' && ouvert && choix.active >= 0 && !e.isComposing){ e.preventDefault(); choisirChoix(champ, choix.noms[choix.active]); }
+  else if(e.key === 'Escape' && ouvert){ e.preventDefault(); e.stopPropagation(); fermerChoix(); }   /* Échap ferme la liste, pas la fiche */
+  else if(e.key === 'Tab' && ouvert) fermerChoix();
+}, true);
 const select = (id, options, v) => `<select id="${id}">${options.map(([o, t]) => `<option value="${esc(o)}"${String(v ?? '') === String(o) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
 function champ(f, d, x, liste){
   const id = idChamp(f, d.c), v = d.lit ? d.lit(x) : x[d.c], attrs = `id="${id}"${d.autofocus ? ' autofocus' : ''}`;
@@ -129,8 +217,8 @@ function champ(f, d, x, liste){
     case 'couleur': html = nuancier(id, TEINTES, v || ''); break;
     case 'chemin': html = deroulant(id, optionsChemins(), (v || []).join('/'), {vide:'— à la racine —'}); break;
     case 'liste': html = select(id, [['', '— aucune —'], ...listesTriees().map(l => [l.id, l.nom])], v || ''); break;
-    case 'categorie': html = `<input type="text" ${attrs} value="${esc(v || '')}" list="${id}-l" placeholder="— sans catégorie —"><datalist id="${id}-l">${categoriesFrequentes().map(c => `<option value="${esc(c)}">`).join('')}</datalist>`; break;
-    case 'compte': html = `<input type="text" ${attrs} value="${esc(v || '')}" list="${id}-l"><datalist id="${id}-l">${DB.comptes.map(c => `<option value="${esc(c.nom)}">`).join('')}</datalist>`; break;
+    case 'categorie': html = champChoix(attrs, v, 'categorie', '— sans catégorie —'); break;
+    case 'compte': html = champChoix(attrs, v, 'compte'); break;
     case 'tags': html = `<div class="avec-suggestions"><input type="text" ${attrs} ${COMBOBOX} data-suggerer="tags" value="${esc((v || []).join(', '))}" placeholder="séparés par des virgules" autocomplete="off">
       <ul class="suggestions" role="listbox" hidden></ul></div>`; break;
     case 'journal': { const l = x.id ? DB.journal.filter(j => j.contacts.includes(x.id)).sort((a, b) => (b.date + b.cree).localeCompare(a.date + a.cree)) : [];

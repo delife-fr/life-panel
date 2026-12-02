@@ -117,13 +117,14 @@ export const tailleLisible = n => !n ? '—' : n < 1048576 ? Math.max(1, Math.ro
 
 /* --- Une liste de propositions sous un champ (@, #, tags, personnes) : dite aux lecteurs d'écran (motif « combobox »),
    ouverte ou fermée, et la proposition active (celle qu'Entrée choisira), sans que le curseur quitte le champ ---
-   active = -1 : aucune (liste fermée). aria-expanded seulement sur un role="combobox" (un <textarea> ne peut pas l'être). */
+   active = -1 : aucune (liste fermée). aria-expanded seulement sur un role="combobox" (un <textarea> ne peut pas l'être).
+   Une liste en popover (catégorie, compte) est ouverte quand elle est affichée, pas quand elle n'est pas « hidden ». */
 let nPropositions = 0;
 export function majPropositions(champ, boite, active = -1){
   if(!champ || !boite) return;
   if(!boite.id) boite.id = 'propositions-' + (++nPropositions);
   champ.setAttribute('aria-controls', boite.id);
-  const ouverte = !boite.hidden, options = [...boite.querySelectorAll('[role="option"]')];
+  const ouverte = boite.hasAttribute('popover') ? boite.matches(':popover-open') : !boite.hidden, options = [...boite.querySelectorAll('[role="option"]')];
   if(champ.getAttribute('role') === 'combobox') champ.setAttribute('aria-expanded', ouverte);
   options.forEach((li, i) => { li.id = boite.id + '-' + i; li.classList.toggle('active', i === active); li.setAttribute('aria-selected', i === active); });
   if(ouverte && options[active]) champ.setAttribute('aria-activedescendant', options[active].id); else champ.removeAttribute('aria-activedescendant');

@@ -83,6 +83,10 @@ page reste sur « Chargement… ».
   nom**, partout (pas de pastille autour) ; dans une fiche, le dossier se choisit dans une liste déroulante avec ces carrés,
   les dossiers par ordre alphabétique, **sans leur chemin** (il prenait trop de place). Les compteurs du sous-menu d'un
   dossier sont dans une petite pastille ronde.
+- **Listes d'une fiche** (2/12) : dossier, chemin, catégorie et compte s'ouvrent dans la même liste maison, avec le carré
+  du dossier ou la pastille de la catégorie (`deroulant` ; `champChoix` pour catégorie et compte, où l'on peut aussi écrire
+  un nouveau nom) ; jamais `<datalist>` (noire en thème nuit, sans couleur). La liste est un popover placé par
+  `placerListe` (fiches.js) : sous le champ, ou au-dessus quand la place manque, jamais coupée par le bas de la fiche.
 - **Cases à cocher carrées** (comme le prototype). **Aide « ? »** en haut à droite (modules/aide) : raccourcis et gestes,
   à tenir à jour quand un geste arrive. **Tags d'une fiche** (et, depuis le 26/11, **Personnes** d'un rendez-vous) :
   après chaque virgule, les tags existants (ou les contacts) sont proposés pendant la frappe, sans tenir compte des accents
