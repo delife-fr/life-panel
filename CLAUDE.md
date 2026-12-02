@@ -172,6 +172,14 @@ page reste sur « Chargement… ».
   « À relancer » ni « Je lui ai parlé aujourd'hui » à l'écran (gardés dans les données) ; la fiche montre les lignes du
   journal qui citent le contact (@Nom).
 - **La puce d'un dossier** est un lien vers le dossier, partout.
+- **Accessibilité** (2/12, audit Modern Web Guidance) : un élément cliquable qui n'est pas un bouton porte
+  `role="button" tabindex="0"` (Entrée et Espace l'ouvrent, interface.js) ; dans un `<li>` ou une ligne qui contient un
+  lien, c'est le titre qui est le bouton, la ligne garde son `data-action` pour la souris. Une liste de propositions sous
+  un champ : `majPropositions` (outils.js). Une suppression : `confirmer({…, danger:true})` met le clavier sur
+  « Annuler ». Un texte teinté par la section : `color-mix(… var(--section) var(--part-section) …)` ; le rouge d'un
+  bouton : `--critique-plein`. Jamais `outline:none` sur un champ : `outline:2px solid transparent` (contraste élevé).
+  Restent à faire (priorités faibles) : cibles au doigt, en-tête vide d'Idées, `modulepreload`, tailles en rem, lien
+  d'évitement, `<dialog>` natif.
 - **Exemples** : Réglages › Données › « Charger des exemples » (modules/reglages/exemples.js) remplace les données de ce
   navigateur par des données fictives (synchro coupée tant qu'elles sont là, « Annuler » dans le message) ; à enrichir
   quand une fonction arrive.
