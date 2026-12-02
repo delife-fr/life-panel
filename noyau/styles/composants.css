@@ -191,6 +191,7 @@ a.puce.dossier:hover{background:color-mix(in srgb, var(--c, var(--c-gris)) 36%, 
 .tableau.plie > .tableau-barre,.tableau.plie > .tableau-corps{display:none}
 /* Le dossier d'un élément : un carré de couleur et son nom (comme dans le prototype) */
 .carre{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c, var(--c-gris));flex-shrink:0}
+.carre.raye{background:repeating-linear-gradient(45deg, var(--c) 0 3px, color-mix(in srgb, var(--c) 45%, var(--panneau)) 3px 5px)}   /* une catégorie rayée */
 .lien-dossier{display:inline-flex;align-items:center;gap:7px;color:var(--texte);text-decoration:none;white-space:nowrap}
 .lien-dossier:hover{text-decoration:underline;text-decoration-color:var(--c, var(--texte-3))}
 /* Liste déroulante qui peut montrer une couleur (dossier, chemin) */

@@ -175,7 +175,7 @@ document.addEventListener('click', e => {
   const aucun = e.target.closest('[data-tableau-aucun]');
   if(aucun){ viderChoix(aucun.dataset.tableauAucun); redessiner(aucun.dataset.tableauAucun); return; }
   const tr = e.target.closest('tr[data-tableau-ligne]');
-  if(!tr || e.target.closest('a, button, input, select, textarea, label, [data-action]')) return;
+  if(!tr || e.target.closest('a, button, input, select, textarea, label, [data-action], .deroulant')) return;   /* .deroulant : sa liste ouverte est dans la ligne */
   const cfg = CONFIGS.get(tr.dataset.tableauLigne);
   if(cfg && cfg.selection && (e.ctrlKey || e.metaKey || e.shiftKey)) return choisir(cfg, tr.dataset.id, e.shiftKey);
   ouvrirLigne(tr, e);

@@ -133,7 +133,7 @@ function ficheDrive(id){
     <div class="champ"><span class="etiquette">Emplacement</span><div class="valeur">${esc(texteFil(parentDrive(f)))}</div></div>
     ${dossier ? `<div class="champ"><span class="etiquette">Contenu</span><div class="valeur">${esc(n ? pluriel(n, 'élément') : 'Vide')}</div></div>`
       : `<div class="champ"><span class="etiquette">Type</span><div class="valeur">${esc(typeDrive(f))}${f.modifiedTime ? ' · modifié le ' + quand(jourDe(f.modifiedTime)) : ''}</div></div>
-      <div class="champ"><span class="etiquette">Dossier LIFE PANEL</span>${deroulant('drive-lp', options, d ? d.projet || '' : '')}</div>`}</form>`,
+      <div class="champ"><span class="etiquette" id="drive-lp-e">Dossier LIFE PANEL</span>${deroulant('drive-lp', options, d ? d.projet || '' : '', {etiquette:'drive-lp-e'})}</div>`}</form>`,
     pied:`<button type="button" class="btn discret" data-action="drive-supprimer" data-id="${esc(f.id)}">${ico('corbeille', 15)}<span>Supprimer dans Drive</span></button>
       <div class="droite"><a class="btn" href="${esc(lienDrive(f))}" target="_blank" rel="noopener noreferrer">${ico('externe', 14)}<span>Ouvrir dans Drive</span></a>
       ${bouton('Déplacer…', 'drive-un-deplacer', {attrs:`data-id="${esc(f.id)}"`})}${d ? bouton('Fiche du document', 'drive-fiche-document', {attrs:`data-id="${esc(d.id)}"`}) : ''}

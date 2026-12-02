@@ -15,7 +15,7 @@ document.addEventListener('pointerdown', e => {
   if((e.pointerType === 'mouse' && e.button !== 0) || g.ctx) return;
   const el = e.target.closest && e.target.closest('[data-glisser]'); if(!el) return;
   const spec = TYPES[el.dataset.glisser]; if(!spec) return;
-  if(e.target.closest('button, a, input, textarea, select, label')) return;
+  if(e.target.closest('button, a, input, textarea, select, label, .deroulant')) return;
   const tactile = e.pointerType !== 'mouse';
   const a = {el, spec, type:el.dataset.glisser, x0:e.clientX, y0:e.clientY, x:e.clientX, y:e.clientY, id:e.pointerId, tactile, minuteur:null};
   g.attente = a;
