@@ -17,7 +17,7 @@ import {entete, champAjout, toast, ouvrirFiche, fermerFiche, confirmer, rendre, 
 import {lien} from '../../noyau/adresses.js';
 import {tableau} from '../../noyau/tableau.js';
 import {colonnes, recherche, quand} from '../../noyau/colonnes.js';
-import {nuancier} from '../../noyau/fiches.js';
+import {nuancier, deroulant, optionsCategories} from '../../noyau/fiches.js';
 import {enregistrerCapture} from '../../noyau/capture.js';
 import {ouvrirElement} from '../../noyau/fiches.js';
 import {importerReleve, choisirReleve, cocherReleve, validerReleve} from './releve.js';
@@ -97,7 +97,7 @@ function pageACategoriser(){
       {id:'compte', titre:'Compte', valeur:m => m.compte, html:m => esc(m.compte || '—')},
       {id:'categorie', titre:'Catégorie', tel:'actions', html:m => { const p = categorieProposee(m), d = `data-id="${esc(m.id)}"`;
         return `<div class="actions-ligne">${p ? `<button type="button" class="btn plein compact" data-action="depense-categorie" ${d} data-cat="${esc(p)}" title="Catégorie proposée">${ico('check', 14, 2)}<span>${esc(p)}</span></button>` : ''}
-          <select class="choix-categorie" ${d} aria-label="Catégorie de ${esc(m.libelle || 'cette dépense')}"><option value="">${p ? 'Autre…' : 'Choisir…'}</option>${cats.map(c => `<option>${esc(c)}</option>`).join('')}</select></div>`; }}]})}</div>`;
+          ${deroulant('cat-' + m.id, optionsCategories(cats), '', {vide:p ? 'Autre…' : 'Choisir…', choixVide:false, nom:'Catégorie de ' + (m.libelle || 'cette dépense'), classe:'choix-categorie', attrs:d})}</div>`; }}]})}</div>`;
 }
 function categoriser(liste, quoi){
   const avant = liste.map(([m]) => [m, m.categorie, m.modif]);
@@ -107,8 +107,8 @@ function categoriser(liste, quoi){
 }
 const resume = m => '« ' + (m.libelle || 'Dépense').slice(0, 40) + ' »';
 /* La liste « Autre… » (branchée une fois : la page est redessinée à chaque changement) */
-document.addEventListener('change', e => { const s = e.target.closest && e.target.closest('.choix-categorie'); if(!s || !s.value) return;
-  const m = DB.mouvements.find(y => y.id === s.dataset.id); if(m) categoriser([[m, s.value]], resume(m) + ' → ' + s.value); });
+document.addEventListener('change', e => { const s = e.target.closest && e.target.closest('.choix-categorie'), c = s && s.dataset.valeur; if(!c) return;
+  const m = DB.mouvements.find(y => y.id === s.dataset.id); if(m) categoriser([[m, c]], resume(m) + ' → ' + c); });
 
 function pageComptes(){
   const mois = moisCourant();

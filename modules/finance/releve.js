@@ -9,6 +9,7 @@ import {ico} from '../../noyau/icones.js';
 import {DB, ajouter, modifie, assurerCompte} from '../../noyau/donnees.js';
 import {compteParDefaut, devinerCategorie} from '../../noyau/calculs.js';
 import {ouvrirFiche, fermerFiche, toast} from '../../noyau/interface.js';
+import {deroulant, optionsCategories} from '../../noyau/fiches.js';
 import {pref, changerPref} from '../../noyau/preferences.js';
 import {choisirFichier} from '../../noyau/fichiers.js';
 
@@ -134,13 +135,13 @@ export function importerReleve(){
   const comptes = DB.comptes.map(c => c.nom), choisi = compteParDefaut() || comptes[0] || '';
   ouvrirFiche({titre:'Importer un relevé bancaire', html:`<form class="formulaire" id="releve-compte" novalidate>
       <p class="doux">Le fichier CSV téléchargé sur le site de ta banque. Tu vérifies avant d’ajouter.</p>
-      <div class="champ"><label for="releve-choix">Dans le compte</label><select id="releve-choix">${comptes.map(c => `<option${c === choisi ? ' selected' : ''}>${esc(c)}</option>`).join('')}<option value="">Nouveau compte…</option></select></div>
+      <div class="champ"><label id="releve-choix-e">Dans le compte</label>${deroulant('releve-choix', [...comptes.map(c => [c, c]), ['', 'Nouveau compte…']], choisi, {vide:null, etiquette:'releve-choix-e'})}</div>
       <div class="champ" id="releve-nouveau"${comptes.length ? ' hidden' : ''}><label for="releve-nom">Nom du nouveau compte</label><input type="text" id="releve-nom" maxlength="60"></div></form>`,
     pied:`<div class="droite"><button type="button" class="btn" data-action="fermer-fiche">Annuler</button><button type="button" class="btn plein" data-action="releve-fichier">${ico('importer', 15)}<span>Choisir le fichier…</span></button></div>`,
-    apres:b => { const s = b.querySelector('#releve-choix'); s.addEventListener('change', () => { b.querySelector('#releve-nouveau').hidden = !!s.value; if(!s.value) b.querySelector('#releve-nom').focus(); }); }});
+    apres:b => { const s = b.querySelector('#releve-choix'); s.addEventListener('change', () => { b.querySelector('#releve-nouveau').hidden = !!s.dataset.valeur; if(!s.dataset.valeur) b.querySelector('#releve-nom').focus(); }); }});
 }
 export async function choisirReleve(){
-  const s = document.getElementById('releve-choix'), compte = s && s.value ? s.value : propreNom((document.getElementById('releve-nom') || {}).value || '');
+  const s = document.getElementById('releve-choix'), compte = s && s.dataset.valeur ? s.dataset.valeur : propreNom((document.getElementById('releve-nom') || {}).value || '');
   if(!compte){ toast('Donne un nom au nouveau compte.'); return; }
   const f = await choisirFichier('.csv,.txt,text/csv,text/plain'); if(!f) return;
   apercu(f.texte, f.nom, compte);
@@ -157,7 +158,8 @@ function apercu(texte, nom, compte){
   const map = memorisees(compte, colonnes) || (h >= 0 ? colonnesReconnues(colonnes) : colonnesDevinees(donnees, ncol));
   imp = {nom, compte, colonnes, donnees, map, ops:[]};
   const exemple = i => { const l = donnees.find(x => x[i]); return l ? ' · ' + extrait(l[i], 24) : ''; };
-  const choix = role => `<div class="champ"><label for="releve-${role}">${NOMS_ROLES[role]}</label><select id="releve-${role}" data-role-csv="${role}"><option value="-1">— aucune —</option>${colonnes.map((c, i) => `<option value="${i}"${map[role] === i ? ' selected' : ''}>${esc(c + exemple(i))}</option>`).join('')}</select></div>`;
+  const choix = role => `<div class="champ"><label id="releve-${role}-e">${NOMS_ROLES[role]}</label>${deroulant('releve-' + role, [[-1, '— aucune —'], ...colonnes.map((c, i) => [i, c + exemple(i)])],
+    map[role] ?? -1, {vide:null, etiquette:`releve-${role}-e`, attrs:`data-role-csv="${role}"`})}</div>`;
   ouvrirFiche({titre:'Relevé · ' + compte, large:true, html:`<p class="doux"><b>${esc(nom)}</b> : ${pluriel(donnees.length, 'ligne')}${h < 0 ? ' (vérifie les colonnes)' : ''}.</p>
       <details class="releve-colonnes"${suffisantes(map) && h >= 0 ? '' : ' open'}><summary>Colonnes du fichier</summary>
         <div class="releve-grille">${Object.keys(NOMS_ROLES).map(choix).join('')}</div>
@@ -167,7 +169,7 @@ function apercu(texte, nom, compte){
       <div class="droite"><button type="button" class="btn" data-action="fermer-fiche">Annuler</button><button type="button" class="btn plein" id="releve-valider" data-action="releve-valider">Importer</button></div>`,
     aLaFermeture:() => { imp = null; },
     apres:b => {
-      b.querySelectorAll('[data-role-csv]').forEach(s => s.addEventListener('change', () => { if(imp){ imp.map[s.dataset.roleCsv] = Number(s.value); rendreApercu(); } }));
+      b.querySelectorAll('[data-role-csv]').forEach(s => s.addEventListener('change', () => { if(imp){ imp.map[s.dataset.roleCsv] = Number(s.dataset.valeur); rendreApercu(); } }));
       b.addEventListener('change', e => { if(e.target.matches('.releve-liste input')) compterCoches(); });
       rendreApercu();
     }});
@@ -187,13 +189,13 @@ function rendreApercu(){
   ops.forEach(o => { o.categorie = o.type === 'depense' ? proposer(o.libelle) : ''; });
   imp.ops = ops;
   const nouvelles = ops.filter(o => !o.doublon).length, deja = ops.length - nouvelles;
-  const options = c => `<option value="">— à catégoriser —</option>${DB.categories.map(x => `<option${x === c ? ' selected' : ''}>${esc(x)}</option>`).join('')}`;
+  const cats = optionsCategories(DB.categories);
   z.innerHTML = !ops.length ? '<p class="vide">Aucune opération lisible avec ces colonnes.</p>' : `
     <p class="doux"><b>${nouvelles ? pluriel(nouvelles, 'nouvelle opération', 'nouvelles opérations') : 'Aucune nouvelle opération'}</b>${deja ? ` · ${deja} déjà dans « ${esc(compte)} » (décochée${deja > 1 ? 's' : ''})` : ''}${ignorees ? ` · ${pluriel(ignorees, 'ligne ignorée', 'lignes ignorées')}` : ''}</p>
     <ul class="releve-liste">${ops.map((o, i) => `<li data-i="${i}"${o.doublon ? ' class="doublon"' : ''}><input type="checkbox" class="coche"${o.doublon || o.devise ? '' : ' checked'} aria-label="Importer : ${esc(o.libelle)}">
       <span class="r-date">${esc(dateCourte(o.date))}</span><span class="r-corps"><span>${esc(o.libelle)}</span>
         ${o.doublon || o.devise ? `<span class="faible petit">${o.doublon ? `déjà là : « ${esc(o.doublon.libelle || 'sans libellé')} » du ${esc(dateCourte(o.doublon.date))}` : ''}${o.devise ? ' · montant en ' + esc(o.devise) : ''}</span>` : ''}</span>
-      ${o.type === 'depense' ? `<select aria-label="Catégorie de ${esc(o.libelle)}">${options(o.categorie)}</select>` : '<span class="faible petit">entrée</span>'}
+      ${o.type === 'depense' ? deroulant('releve-cat-' + i, cats, o.categorie, {vide:'— à catégoriser —', nom:'Catégorie de ' + o.libelle}) : '<span class="faible petit">entrée</span>'}
       <span class="r-montant${o.type === 'revenu' ? ' entree' : ''}">${o.type === 'revenu' ? '+' : '−'}${esc(eur(o.montant))}</span></li>`).join('')}</ul>`;
   compterCoches();
 }
@@ -210,8 +212,8 @@ export function validerReleve(){
   const choisies = [...document.querySelectorAll('#releve-apercu .releve-liste li[data-i]')].filter(li => li.querySelector('input').checked);
   if(!choisies.length) return toast('Aucune opération cochée.');
   const compte = assurerCompte(imp.compte), quand = maintenant(), ajoutes = [];
-  choisies.forEach(li => { const o = imp.ops[Number(li.dataset.i)], s = li.querySelector('select');
-    ajoutes.push(ajouter('mouvements', {date:o.date, montant:o.montant, type:o.type, libelle:o.libelle, categorie:o.type === 'depense' && s ? s.value : '', compte, projet:null,
+  choisies.forEach(li => { const o = imp.ops[Number(li.dataset.i)], s = li.querySelector('.deroulant');
+    ajoutes.push(ajouter('mouvements', {date:o.date, montant:o.montant, type:o.type, libelle:o.libelle, categorie:o.type === 'depense' && s ? s.dataset.valeur : '', compte, projet:null,
       note:o.devise ? 'Montant en ' + o.devise + ' sur le relevé' : '', cree:'', modif:quand})); });   /* cree vide : opération venue d'un relevé, comme en v4.9 */
   memoriser(imp.compte, imp.colonnes, imp.map);
   const sansCat = ajoutes.filter(m => m.type === 'depense' && !m.categorie).length;

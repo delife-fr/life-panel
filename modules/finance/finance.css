@@ -35,13 +35,15 @@
 .releve-liste li.doublon{opacity:.6}
 .releve-liste .r-date{color:var(--texte-3);font-variant-numeric:tabular-nums}
 .releve-liste .r-corps{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
-.releve-liste select{min-width:0;min-height:32px;padding:4px 8px;font-size:0.8125rem}
+.releve-liste .deroulant{min-width:0}
+.releve-liste .deroulant-bouton{min-height:32px;padding:0 8px;font-size:0.8125rem}
 .releve-liste .r-montant{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .releve-liste .r-montant.entree{color:var(--ok)}
 @media (max-width:700px){
   .releve-liste li{grid-template-columns:20px minmax(0, 1fr) auto;grid-template-areas:"c corps m" "c d sel"}
   .releve-liste li > input{grid-area:c} .releve-liste .r-corps{grid-area:corps} .releve-liste .r-montant{grid-area:m}
-  .releve-liste .r-date{grid-area:d} .releve-liste li > select, .releve-liste li > .faible{grid-area:sel}
+  .releve-liste .r-date{grid-area:d} .releve-liste li > .deroulant, .releve-liste li > .faible{grid-area:sel}
 }
 /* À catégoriser : la liste « Autre… » à côté du bouton bleu de la catégorie proposée */
-.choix-categorie{width:auto;min-height:30px;padding:3px 8px;font-size:0.78125rem;max-width:170px}
+.choix-categorie{width:170px;max-width:100%}
+.choix-categorie .deroulant-bouton{min-height:30px;padding:0 8px;font-size:0.78125rem}

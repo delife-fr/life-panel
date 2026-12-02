@@ -11,7 +11,7 @@ import {dossier, nomDossier} from '../../noyau/calculs.js';
 import {telecharger, celluleCsv} from '../../noyau/fichiers.js';
 import {puceDossier} from '../../noyau/affichage.js';
 import {tableau} from '../../noyau/tableau.js';
-import {ouvrirElement, titreElement, nomDe} from '../../noyau/fiches.js';
+import {ouvrirElement, titreElement, nomDe, deroulant} from '../../noyau/fiches.js';
 import {lien} from '../../noyau/adresses.js';
 import {etat, faireSecours, lireSecours} from '../../noyau/stockage.js';
 import {driveConnecte, driveExpire, finAcces, connecterDrive, deconnecterDrive} from '../../noyau/drive.js';
@@ -137,7 +137,7 @@ function blocNotif(){
     <div class="rangee"><button type="button" class="btn plein" data-action="notif-activer">${notif.perdu ? 'Réactiver' : 'Activer sur cet appareil'}</button></div>`;
   const d = dernierEnvoi();
   return tete + `<p class="doux">Activées sur <b>${esc(e.nom)}</b> (${esc(e.fuseau)}). ${RAPPELS}${d ? ' Dernier envoi : ' + esc(dateCourte(jourDe(d))) + '.' : ''}</p>
-    <div class="formulaire"><div class="champ demi"><label for="notif-mode">Sur cet appareil</label><select id="notif-mode">${MODES.map(([v, t]) => `<option value="${v}"${v === e.mode ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div></div>
+    <div class="formulaire"><div class="champ demi"><label id="notif-mode-e">Sur cet appareil</label>${deroulant('notif-mode', MODES, e.mode, {vide:null, etiquette:'notif-mode-e'})}</div></div>
     <div class="rangee"><button type="button" class="btn" data-action="notif-essayer">Essayer ici</button><button type="button" class="btn discret" data-action="notif-desactiver">Désactiver</button></div>`;
 }
 async function montrerNotif(vue, relire = true){
@@ -146,7 +146,7 @@ async function montrerNotif(vue, relire = true){
   if(!document.contains(z)) return;
   z.innerHTML = blocNotif();
   const s = z.querySelector('#notif-mode');
-  if(s) s.addEventListener('change', () => agirNotif(async () => { await changerMode(s.value); toast((MODES.find(([v]) => v === s.value) || ['', ''])[1] + '.'); }));
+  if(s) s.addEventListener('change', () => agirNotif(async () => { const v = s.dataset.valeur; await changerMode(v); toast((MODES.find(([m]) => m === v) || ['', ''])[1] + '.'); }));
 }
 /* Une action à la fois ; l'erreur dite clairement ; le bloc redessiné ensuite */
 async function agirNotif(f){

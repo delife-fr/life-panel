@@ -191,6 +191,7 @@ a.puce.dossier:hover{background:color-mix(in srgb, var(--c, var(--c-gris)) 36%, 
 .tableau.plie > .tableau-barre,.tableau.plie > .tableau-corps{display:none}
 /* Le dossier d'un élément : un carré de couleur et son nom (comme dans le prototype) */
 .carre{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c, var(--c-gris));flex-shrink:0}
+.carre.raye{background:repeating-linear-gradient(45deg, var(--c) 0 3px, color-mix(in srgb, var(--c) 45%, var(--panneau)) 3px 5px)}   /* une catégorie rayée */
 .lien-dossier{display:inline-flex;align-items:center;gap:7px;color:var(--texte);text-decoration:none;white-space:nowrap}
 .lien-dossier:hover{text-decoration:underline;text-decoration-color:var(--c, var(--texte-3))}
 /* Liste déroulante qui peut montrer une couleur (dossier, chemin) */
@@ -199,11 +200,20 @@ a.puce.dossier:hover{background:color-mix(in srgb, var(--c, var(--c-gris)) 36%, 
 .deroulant-bouton:hover,.deroulant-bouton[aria-expanded="true"]{border-color:var(--bord-fort)}
 .deroulant-bouton > span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .deroulant-bouton > span.faible{color:var(--texte-3)}
-.deroulant-liste{position:absolute;z-index:70;left:0;right:0;top:calc(100% + 4px);max-height:300px;overflow:auto;list-style:none;margin:0;padding:4px;border:1px solid var(--bord-fort);border-radius:var(--r-petit);background:var(--panneau-3);box-shadow:var(--ombre-haute)}
+/* La liste est un popover (couche du dessus, jamais coupée par la fiche) : fiches.js la place sous son champ ou au-dessus */
+.deroulant-liste{position:fixed;inset:auto;margin:0;max-height:300px;overflow:auto;overscroll-behavior:contain;list-style:none;padding:4px;border:1px solid var(--bord-fort);border-radius:var(--r-petit);background:var(--panneau-3);color:var(--texte);box-shadow:var(--ombre-haute)}
 .deroulant-liste li[role="option"]{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:6px;cursor:pointer;color:var(--texte);font-size:0.84375rem;outline:2px solid transparent;outline-offset:-2px}
-.deroulant-liste li[role="option"]:hover,.deroulant-liste li[role="option"]:focus{background:color-mix(in srgb, var(--accent) 18%, transparent)}
+.deroulant-liste li[role="option"]:hover,.deroulant-liste li[role="option"]:focus,.deroulant-liste li.active{background:color-mix(in srgb, var(--accent) 18%, transparent)}
 .deroulant-liste li[aria-selected="true"]{font-weight:600}
 .deroulant-groupe{padding:8px 10px 3px;font-size:0.71875rem;font-weight:600;color:var(--texte-3)}
+/* Catégorie, compte : un champ où l'on écrit, avec la même liste ; la couleur de la catégorie à gauche, la flèche à droite */
+.choix-libre{position:relative}
+.choix-libre input{padding-right:36px}
+.choix-libre:has(.choix-marque:not(:empty)) input{padding-left:31px}
+.choix-marque{position:absolute;left:12px;top:50%;translate:0 -50%;display:flex;pointer-events:none}
+.choix-marque:empty{display:none}
+.choix-fleche{position:absolute;right:5px;top:50%;translate:0 -50%;display:grid;place-items:center;width:28px;min-height:28px;border-radius:6px;color:var(--texte-2);cursor:pointer}
+.choix-fleche:hover{color:var(--texte);background:var(--panneau-2)}
 /* Propositions pendant la frappe (tags, @ du journal) */
 .avec-suggestions{position:relative}
 .suggestions{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);list-style:none;margin:0;padding:4px;border:1px solid var(--bord-fort);border-radius:var(--r-petit);

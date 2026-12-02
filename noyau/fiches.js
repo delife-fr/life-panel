@@ -7,7 +7,7 @@
 import {esc, dateISO, maintenant, aujourdhui, propreNom, cleNom, dateCourte, versDate, iso, norm, majPropositions} from './outils.js';
 import {ico} from './icones.js';
 import {DB, FORMES, ajouter, modifie, retirer, assurerCategorie, assurerCompte, TEINTES} from './donnees.js';
-import {dossiersActifs, arbreChemins, lireChemin, couleurDossier, tousLesTags, listesTriees, categoriesFrequentes, compteParDefaut, toucherDossier, cocherTache, etatDocument, FUSEAUX, nomFuseau, contactsCites} from './calculs.js';
+import {dossiersActifs, arbreChemins, lireChemin, couleurDossier, tousLesTags, listesTriees, categoriesFrequentes, couleurCategorie, compteParDefaut, toucherDossier, cocherTache, etatDocument, FUSEAUX, nomFuseau, contactsCites} from './calculs.js';
 import {ouvrirFiche, fermerFiche, toast} from './interface.js';
 import {actionNoyau} from './modules.js';
 import {md, basculerCaseMd} from './markdown.js';
@@ -54,44 +54,91 @@ export const nomDe = (liste, x) => liste === 'mouvements' && x && x.type === 're
 
 /* --- Les champs --- */
 const idChamp = (f, c) => `f-${f}-${c}`;
-/* Une liste déroulante qui montre aussi une couleur (le carré d'un dossier) ou un retrait (l'arbre des chemins).
-   options : [{v, texte, couleur, groupe, retrait}] ; la valeur choisie est dans data-valeur. */
-export function deroulant(id, options, valeur, {vide = '— aucun —'} = {}){
-  const lab = o => `${o.couleur ? `<i class="carre" style="--c:var(--c-${esc(o.couleur)})"></i>` : ''}<span>${esc(o.texte)}</span>`;
+/* La liste déroulante du site, à la place de la liste <select> du navigateur, partout (2/12 : celle du navigateur est noire
+   en thème nuit et sans couleur). Elle peut montrer une couleur (carré d'un dossier, pastille rayée d'une catégorie) ou un
+   retrait (l'arbre des chemins). options : [{v, texte, couleur, groupe, retrait}] ou [[v, texte]] ; la valeur choisie
+   est dans data-valeur (un texte) et un choix envoie « change » depuis la boîte (id).
+   vide : le texte sans valeur, choisi par '' en tête de liste ; null : pas de choix vide (la première option si la valeur
+   n'y est pas, comme un <select>). choixVide:false : « Autre… » s'affiche mais ne se choisit pas.
+   etiquette : l'id du libellé visible ; nom : un libellé caché (une liste dans une ligne). classe, attrs : sur la boîte. */
+export function deroulant(id, options, valeur, {vide = '— aucun —', choixVide = true, etiquette = '', nom = '', classe = '', attrs = '', autofocus = false} = {}){
+  const opts = options.map(o => Array.isArray(o) ? {v:o[0], texte:o[1]} : o).map(o => ({...o, v:String(o.v ?? '')}));
+  const lab = o => `${o.couleur ? `<i class="carre${/-r$/.test(o.couleur) ? ' raye' : ''}" style="--c:var(--c-${esc(o.couleur.replace(/-r$/, ''))})"></i>` : ''}<span>${esc(o.texte)}</span>`;
+  const cur = opts.find(o => o.v === String(valeur ?? '')) || (vide === null ? opts[0] : null), eti = nom ? id + '-e' : etiquette;
   let groupe = null;
-  const items = [{v:'', texte:vide}, ...options].map(o => { let h = '';
+  const items = [...(vide !== null && choixVide ? [{v:'', texte:vide, vide:true}] : []), ...opts].map(o => { let h = '';
     if(o.groupe !== undefined && o.groupe !== groupe){ groupe = o.groupe; if(groupe) h = `<li class="deroulant-groupe" role="presentation">${esc(groupe)}</li>`; }
-    return h + `<li role="option" tabindex="-1" data-deroulant-v="${esc(o.v)}" aria-selected="${o.v === (valeur || '')}"${o.retrait ? ` style="padding-left:${10 + o.retrait * 18}px"` : ''}>${lab(o)}</li>`; }).join('');
-  const cur = options.find(o => o.v === valeur);
-  return `<div class="deroulant" id="${id}" data-valeur="${esc(valeur || '')}"><button type="button" class="deroulant-bouton" aria-haspopup="listbox" aria-expanded="false">${cur ? lab(cur) : `<span class="faible">${esc(vide)}</span>`}${ico('bas', 14)}</button>
-    <ul class="deroulant-liste" role="listbox" hidden>${items}</ul></div>`;
+    return h + `<li role="option" tabindex="-1" data-deroulant-v="${esc(o.v)}"${o.vide ? ' data-vide' : ''} aria-selected="${o === cur || (!!o.vide && !cur)}"${o.retrait ? ` style="padding-left:${10 + o.retrait * 18}px"` : ''}>${lab(o)}</li>`; }).join('');
+  return `<div class="deroulant${classe ? ' ' + classe : ''}" id="${id}" data-valeur="${esc(cur ? cur.v : '')}"${attrs ? ' ' + attrs : ''}>${nom ? `<span class="sr" id="${id}-e">${esc(nom)}</span>` : ''}<button type="button" class="deroulant-bouton" id="${id}-b"${autofocus ? ' autofocus' : ''}${eti ? ` aria-labelledby="${eti} ${id}-b"` : ''} aria-haspopup="listbox" aria-expanded="false">${cur ? lab(cur) : `<span class="faible">${esc(vide || '')}</span>`}${ico('bas', 14)}</button>
+    <ul class="deroulant-liste" role="listbox" popover="manual"${eti ? ` aria-labelledby="${eti}"` : ''}>${items}</ul></div>`;
 }
+/* Les catégories avec leur couleur, pour une liste (Finance › À catégoriser, import d'un relevé) */
+export const optionsCategories = noms => noms.map(n => ({v:n, texte:n, couleur:couleurCategorie(n)}));
+/* Une liste ouverte (dossier, chemin, catégorie, compte) est un popover : dans la couche du dessus, elle n'est plus coupée par
+   le bas de la fiche (2/12 : la liste des dossiers, dernier champ de la fiche, se cachait sous le bord ; il fallait faire
+   défiler la fiche pour la voir). Sous son champ, ou au-dessus quand la place manque dessous ; jamais plus haute que la
+   place qui reste : c'est la liste qui défile, pas la fiche. Placée à la main (l'ancrage CSS manque encore à Firefox). */
+const ouverte = l => l.matches(':popover-open');
+function placerListe(l, ancre){
+  const r = ancre.getBoundingClientRect(), h = innerHeight, ecart = 4, marge = 8;
+  if(r.bottom < 0 || r.top > h) return;
+  /* au moins la largeur du champ ; plus large si les noms le demandent (petite liste d'une ligne de tableau), sans sortir de l'écran */
+  Object.assign(l.style, {maxHeight:'none', width:'max-content', minWidth:r.width + 'px', maxWidth:Math.max(r.width, Math.min(360, innerWidth - 2 * marge)) + 'px'});
+  const voulue = l.offsetHeight, large = l.offsetWidth, dessous = h - r.bottom - ecart - marge, dessus = r.top - ecart - marge;
+  const enHaut = voulue > dessous && dessus > dessous;
+  Object.assign(l.style, {left:Math.max(marge, Math.min(r.left, innerWidth - marge - large)) + 'px', top:enHaut ? 'auto' : r.bottom + ecart + 'px', bottom:enHaut ? h - r.top + ecart + 'px' : 'auto',
+    maxHeight:Math.max(120, Math.min(voulue, enHaut ? dessus : dessous, Math.max(320, h * .6))) + 'px'});
+}
+/* Faire voir une ligne de la liste sans faire défiler autre chose (centrée à l'ouverture) */
+function montrerLigne(l, li, centrer = false){
+  if(!li) return;
+  if(centrer) l.scrollTop = li.offsetTop - (l.clientHeight - li.offsetHeight) / 2;
+  else if(li.offsetTop < l.scrollTop) l.scrollTop = li.offsetTop - 4;
+  else if(li.offsetTop + li.offsetHeight > l.scrollTop + l.clientHeight) l.scrollTop = li.offsetTop + li.offsetHeight - l.clientHeight + 4;
+}
+/* La fiche défile ou la fenêtre change de taille : la liste ouverte suit son champ */
+const suivre = e => { if(e.target.nodeType === 1 && e.target.closest('[popover].deroulant-liste')) return;
+  document.querySelectorAll('.deroulant-liste:popover-open').forEach(l => placerListe(l, l.parentElement.querySelector('.deroulant-bouton, input'))); };
+document.addEventListener('scroll', suivre, true); addEventListener('resize', suivre);
+addEventListener('lifepanel:fiche-fermee', () => { fermerDeroulants(); fermerChoix(); });
 /* Les dossiers, par leur nom seulement (le chemin prenait trop de place) */
 const optionsDossiers = courant => dossiersActifs().concat(DB.projets.filter(p => p.archive && p.id === courant))
   .map(p => ({v:p.id, texte:p.nom + (p.archive ? ' (fermé)' : ''), couleur:couleurDossier(p.id)}))
   .sort((a, b) => a.texte.localeCompare(b.texte, 'fr'));
 const optionsChemins = () => arbreChemins().map(c => ({v:c.join('/'), texte:c[c.length - 1], retrait:c.length - 1}));
-function fermerDeroulants(sauf = null){ document.querySelectorAll('.deroulant-liste:not([hidden])').forEach(l => { if(l.parentElement !== sauf){ l.hidden = true; l.previousElementSibling.setAttribute('aria-expanded', 'false'); } }); }
+function fermerDeroulants(){ document.querySelectorAll('.deroulant > .deroulant-liste:popover-open').forEach(l => { l.hidePopover(); l.previousElementSibling.setAttribute('aria-expanded', 'false'); }); }
 function choisirDans(li){
   const boite = li.closest('.deroulant'); boite.dataset.valeur = li.dataset.deroulantV;
   boite.querySelectorAll('[role="option"]').forEach(x => x.setAttribute('aria-selected', x === li));
-  const b = boite.querySelector('.deroulant-bouton'); b.innerHTML = (li.dataset.deroulantV ? li.innerHTML : `<span class="faible">${li.textContent}</span>`) + ico('bas', 14);
+  const b = boite.querySelector('.deroulant-bouton'); b.innerHTML = (li.hasAttribute('data-vide') ? `<span class="faible">${esc(li.textContent)}</span>` : li.innerHTML) + ico('bas', 14);
   fermerDeroulants(); b.focus(); boite.dispatchEvent(new Event('change', {bubbles:true}));
 }
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('.deroulant-bouton');
-  if(b){ const l = b.nextElementSibling, ouvrir = l.hidden; fermerDeroulants(); l.hidden = !ouvrir; b.setAttribute('aria-expanded', ouvrir);
-    if(ouvrir){ const sel = l.querySelector('[aria-selected="true"]') || l.querySelector('[role="option"]'); if(sel){ sel.focus(); sel.scrollIntoView({block:'nearest'}); } } return; }
+  if(b){ const l = b.nextElementSibling, ouvrir = !ouverte(l); fermerDeroulants(); fermerChoix(); b.setAttribute('aria-expanded', ouvrir);
+    if(ouvrir){ l.showPopover(); placerListe(l, b); const sel = l.querySelector('[aria-selected="true"]') || l.querySelector('[role="option"]');
+      if(sel){ sel.focus({preventScroll:true}); montrerLigne(l, sel, true); } } return; }
   const li = e.target.closest && e.target.closest('[data-deroulant-v]'); if(li){ choisirDans(li); return; }
   if(!(e.target.closest && e.target.closest('.deroulant'))) fermerDeroulants();
 });
-/* Clavier dans la liste ouverte : flèches, Entrée, Échap (Échap ferme la liste, pas la fiche) */
+/* Clavier, comme la liste du navigateur : ↓ ou ↑ sur le champ l'ouvre ; dans la liste, flèches, Début, Fin, les premières
+   lettres d'un nom pour y sauter (utile dans une longue liste de dossiers), Entrée, Échap (ferme la liste, pas la fiche) */
+let tape = '', tapeA = 0;
 document.addEventListener('keydown', e => {
+  if(e.target.matches && e.target.matches('.deroulant-bouton') && (e.key === 'ArrowDown' || e.key === 'ArrowUp')){ e.preventDefault(); if(!ouverte(e.target.nextElementSibling)) e.target.click(); return; }
   const li = e.target.closest && e.target.closest('[data-deroulant-v]'); if(!li) return;
   const tous = [...li.parentElement.querySelectorAll('[role="option"]')], i = tous.indexOf(li);
-  if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); const n = tous[Math.max(0, Math.min(tous.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))]; n.focus(); }
+  const aller = n => { if(!n) return; n.focus({preventScroll:true}); montrerLigne(li.parentElement, n); };
+  if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); aller(tous[Math.max(0, Math.min(tous.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))]); }
+  else if(e.key === 'Home' || e.key === 'End'){ e.preventDefault(); aller(tous[e.key === 'Home' ? 0 : tous.length - 1]); }
   else if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); choisirDans(li); }
   else if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); const b = li.closest('.deroulant').querySelector('.deroulant-bouton'); fermerDeroulants(); b.focus(); }
+  else if(e.key === 'Tab'){ const b = li.closest('.deroulant').querySelector('.deroulant-bouton'); fermerDeroulants(); b.focus(); }   /* puis le champ suivant */
+  else if(e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey){
+    e.preventDefault(); tape = (Date.now() - tapeA > 700 ? '' : tape) + norm(e.key); tapeA = Date.now();
+    const ordre = tape.length === 1 ? [...tous.slice(i + 1), ...tous.slice(0, i + 1)] : [...tous.slice(i), ...tous.slice(0, i)];
+    aller(ordre.find(x => norm(x.textContent.trim()).startsWith(tape)));
+  }
 }, true);
 /* Choisir une couleur : les pastilles elles-mêmes (rayées pour les couleurs « -r » des catégories) */
 export const nuancier = (id, couleurs, courant) => `<div class="nuancier" id="${id}" data-valeur="${esc(courant || '')}">${couleurs.map(c =>
@@ -106,7 +153,69 @@ document.addEventListener('click', e => {
 });
 /* Un champ qui propose une liste pendant la frappe (tags, personnes) : voir majPropositions (outils.js) */
 const COMBOBOX = 'role="combobox" aria-autocomplete="list" aria-expanded="false"';
-const select = (id, options, v) => `<select id="${id}">${options.map(([o, t]) => `<option value="${esc(o)}"${String(v ?? '') === String(o) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+
+/* --- Catégorie et compte d'une dépense : on choisit dans la liste ou on écrit un nouveau nom (créé à l'enregistrement).
+   2/12 : la même liste que celle des dossiers, avec la couleur de chaque catégorie, à la place de la liste <datalist> du
+   navigateur (noire en thème nuit, sans couleur). Un clic ou ↓ montre tout ; écrire filtre, sans tenir compte des accents. --- */
+const pastilleCat = nom => { const c = couleurCategorie(nom);
+  return `<i class="pastille-cat${/-r$/.test(c) ? ' raye' : ''}" style="--c:var(--c-${esc(c.replace(/-r$/, ''))})"></i>`; };
+const CHOIX = {
+  categorie:{noms:categoriesFrequentes, marque:nom => DB.categories.some(c => cleNom(c) === cleNom(nom)) ? pastilleCat(nom) : ''},
+  compte:{noms:() => DB.comptes.map(c => c.nom)}
+};
+const champChoix = (attrs, v, source, vide = '') => { const m = CHOIX[source].marque;
+  return `<div class="choix-libre">${m ? `<span class="choix-marque" aria-hidden="true">${v ? m(v) : ''}</span>` : ''}<input type="text" ${attrs} ${COMBOBOX} data-choix="${source}" value="${esc(v || '')}" placeholder="${esc(vide)}" autocomplete="off">
+    <span class="choix-fleche" data-choix-fleche aria-hidden="true">${ico('bas', 14)}</span><ul class="deroulant-liste" role="listbox" popover="manual"></ul></div>`; };
+const listeChoix = champ => champ.parentElement.querySelector('.deroulant-liste');
+let choix = {champ:null, noms:[], active:-1};
+function ouvrirChoix(champ, filtrer){
+  const l = listeChoix(champ), src = CHOIX[champ.dataset.choix], q = filtrer ? norm(propreNom(champ.value)) : '';
+  const noms = src.noms().filter(n => !q || motsQuiCommencent(n, q));
+  if(!noms.length) return fermerChoix();
+  fermerDeroulants(); if(choix.champ && choix.champ !== champ) fermerChoix();
+  l.innerHTML = noms.map(n => `<li role="option" data-choix-v="${esc(n)}">${src.marque ? src.marque(n) : ''}<span>${esc(n)}</span></li>`).join('');
+  const actuelle = noms.findIndex(n => cleNom(n) === cleNom(champ.value));
+  choix = {champ, noms, active:q ? 0 : actuelle};
+  if(!ouverte(l)) l.showPopover();
+  placerListe(l, champ); majPropositions(champ, l, choix.active);
+  montrerLigne(l, l.children[choix.active], true);
+}
+function fermerChoix(){
+  const c = choix.champ; choix = {champ:null, noms:[], active:-1}; if(!c) return;
+  const l = listeChoix(c); if(ouverte(l)) l.hidePopover(); majPropositions(c, l);
+}
+const majMarque = champ => { const m = CHOIX[champ.dataset.choix].marque, z = champ.parentElement.querySelector('.choix-marque'); if(m && z) z.innerHTML = m(champ.value); };
+function choisirChoix(champ, nom){
+  champ.value = nom; majMarque(champ); fermerChoix();
+  champ.dispatchEvent(new Event('change', {bubbles:true}));   /* la fiche s'enregistre comme pour un champ quitté */
+}
+document.addEventListener('input', e => { if(e.target.matches && e.target.matches('[data-choix]')){ majMarque(e.target); ouvrirChoix(e.target, true); } });
+document.addEventListener('click', e => {
+  const f = e.target.closest && e.target.closest('[data-choix-fleche]');
+  if(f){ const champ = f.parentElement.querySelector('[data-choix]'); if(choix.champ === champ) fermerChoix(); else ouvrirChoix(champ, false); champ.focus(); return; }
+  if(e.target.matches && e.target.matches('[data-choix]') && choix.champ !== e.target) ouvrirChoix(e.target, false);
+});
+/* Un appui dans la liste garde le clavier dans le champ (sinon le champ se quitterait et la liste se fermerait) */
+document.addEventListener('mousedown', e => {
+  if(e.target.closest && e.target.closest('[data-choix-fleche]')){ e.preventDefault(); return; }
+  const l = e.target.closest && e.target.closest('.choix-libre > .deroulant-liste'); if(!l) return;
+  e.preventDefault(); const li = e.target.closest('[data-choix-v]'); if(li) choisirChoix(l.parentElement.querySelector('[data-choix]'), li.dataset.choixV);
+});
+document.addEventListener('focusout', e => { if(e.target === choix.champ) fermerChoix(); });
+document.addEventListener('keydown', e => {
+  const champ = e.target; if(!(champ.matches && champ.matches('[data-choix]'))) return;
+  const ouvert = choix.champ === champ;
+  if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault();
+    if(!ouvert) return ouvrirChoix(champ, false);
+    const n = choix.noms.length, l = listeChoix(champ);
+    choix.active = choix.active < 0 ? (e.key === 'ArrowDown' ? 0 : n - 1) : Math.max(0, Math.min(n - 1, choix.active + (e.key === 'ArrowDown' ? 1 : -1)));
+    majPropositions(champ, l, choix.active); montrerLigne(l, l.children[choix.active]); }
+  else if(e.key === 'Enter' && ouvert && choix.active >= 0 && !e.isComposing){ e.preventDefault(); choisirChoix(champ, choix.noms[choix.active]); }
+  else if(e.key === 'Escape' && ouvert){ e.preventDefault(); e.stopPropagation(); fermerChoix(); }   /* Échap ferme la liste, pas la fiche */
+  else if(e.key === 'Tab' && ouvert) fermerChoix();
+}, true);
+/* Les champs qui s'ouvrent en liste : leur libellé n'a pas de « for » (il nomme le bouton de la liste, par aria-labelledby) */
+const EN_LISTE = new Set(['choix', 'dossier', 'chemin', 'liste']);
 function champ(f, d, x, liste){
   const id = idChamp(f, d.c), v = d.lit ? d.lit(x) : x[d.c], attrs = `id="${id}"${d.autofocus ? ' autofocus' : ''}`;
   let html;
@@ -124,13 +233,13 @@ function champ(f, d, x, liste){
     case 'email': html = `<input type="email" ${attrs} value="${esc(v || '')}">`; break;
     case 'url': html = `<input type="url" ${attrs} value="${esc(v || '')}" placeholder="https://…">`; break;
     case 'case': return `<label class="champ-case"><input type="checkbox" ${attrs}${v ? ' checked' : ''}> ${esc(d.t)}</label>`;
-    case 'choix': html = select(id, typeof d.options === 'function' ? d.options(x) : d.options, v); break;
-    case 'dossier': html = deroulant(id, optionsDossiers(v || ''), v || ''); break;
+    case 'choix': html = deroulant(id, typeof d.options === 'function' ? d.options(x) : d.options, v, {vide:null, etiquette:id + '-e', autofocus:d.autofocus}); break;
+    case 'dossier': html = deroulant(id, optionsDossiers(v || ''), v || '', {etiquette:id + '-e'}); break;
     case 'couleur': html = nuancier(id, TEINTES, v || ''); break;
-    case 'chemin': html = deroulant(id, optionsChemins(), (v || []).join('/'), {vide:'— à la racine —'}); break;
-    case 'liste': html = select(id, [['', '— aucune —'], ...listesTriees().map(l => [l.id, l.nom])], v || ''); break;
-    case 'categorie': html = `<input type="text" ${attrs} value="${esc(v || '')}" list="${id}-l" placeholder="— sans catégorie —"><datalist id="${id}-l">${categoriesFrequentes().map(c => `<option value="${esc(c)}">`).join('')}</datalist>`; break;
-    case 'compte': html = `<input type="text" ${attrs} value="${esc(v || '')}" list="${id}-l"><datalist id="${id}-l">${DB.comptes.map(c => `<option value="${esc(c.nom)}">`).join('')}</datalist>`; break;
+    case 'chemin': html = deroulant(id, optionsChemins(), (v || []).join('/'), {vide:'— à la racine —', etiquette:id + '-e'}); break;
+    case 'liste': html = deroulant(id, listesTriees().map(l => ({v:l.id, texte:l.nom})), v || '', {vide:'— aucune —', etiquette:id + '-e'}); break;
+    case 'categorie': html = champChoix(attrs, v, 'categorie', '— sans catégorie —'); break;
+    case 'compte': html = champChoix(attrs, v, 'compte'); break;
     case 'tags': html = `<div class="avec-suggestions"><input type="text" ${attrs} ${COMBOBOX} data-suggerer="tags" value="${esc((v || []).join(', '))}" placeholder="séparés par des virgules" autocomplete="off">
       <ul class="suggestions" role="listbox" hidden></ul></div>`; break;
     case 'journal': { const l = x.id ? DB.journal.filter(j => j.contacts.includes(x.id)).sort((a, b) => (b.date + b.cree).localeCompare(a.date + a.cree)) : [];
@@ -145,7 +254,7 @@ function champ(f, d, x, liste){
       <button type="button" class="btn discret petit" data-attribut-ajouter="${id}">${ico('plus', 14)}<span>Ajouter un attribut</span></button>`; break;
     default: html = `<input type="text" ${attrs} value="${esc(v || '')}">`;
   }
-  return `<div class="champ${d.demi ? ' demi' : ''}${d.quart ? ' quart' : ''}"><label for="${id}">${esc(d.t)}</label>${html}</div>`;
+  return `<div class="champ${d.demi ? ' demi' : ''}${d.quart ? ' quart' : ''}"><label ${EN_LISTE.has(d.k) ? `id="${id}-e"` : `for="${id}"`}>${esc(d.t)}</label>${html}</div>`;
 }
 const ligneAttribut = (a = {nom:'', valeur:''}) => `<div class="attribut"><input type="text" class="a-nom" value="${esc(a.nom)}" placeholder="Nom (ex. Téléphone pro)" aria-label="Nom de l’attribut">
   <input type="text" class="a-valeur" value="${esc(a.valeur)}" placeholder="Valeur" aria-label="Valeur"><button type="button" class="icone-btn petit" data-attribut-retirer aria-label="Retirer cet attribut">${ico('fermer', 14)}</button></div>`;
@@ -167,7 +276,8 @@ function lire(f, liste, x){
       case 'dossier': r[d.c] = e.dataset.valeur || null; break;
       case 'couleur': r[d.c] = e.dataset.valeur || ''; break;
       case 'chemin': r[d.c] = lireChemin(e.dataset.valeur); break;
-      case 'liste': r[d.c] = e.value || null; break;
+      case 'choix': r[d.c] = e.dataset.valeur; break;
+      case 'liste': r[d.c] = e.dataset.valeur || null; break;
       case 'categorie': r[d.c] = propreNom(e.value) ? assurerCategorie(e.value) : ''; break;
       case 'compte': r[d.c] = propreNom(e.value) ? assurerCompte(e.value) : ''; break;
       case 'personnes': r[d.c] = [...new Set(e.value.split(',').map(contactDit).filter(Boolean).map(c => c.id))]; break;
