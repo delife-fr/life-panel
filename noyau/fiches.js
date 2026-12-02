@@ -231,7 +231,7 @@ function brancher(boite, f, liste, x, {nouveau, apresAjout}){
   form.addEventListener('keydown', e => {
     if(e.key !== 'Enter' || !e.target.classList.contains('e-t')) return;
     e.preventDefault();
-    if(!e.target.value.trim()) return;
+    if(e.isComposing || !e.target.value.trim()) return;   /* Entrée qui valide un mot en cours (clavier Android) : rien */
     const l = e.target.closest('.etape'); l.insertAdjacentHTML('afterend', ligneEtape()); l.nextElementSibling.querySelector('.e-t').focus();
   });
   /* Markdown : Lire / Écrire ; une case « - [ ] » cochée dans la lecture coche la ligne du texte (puis enregistrement) */
@@ -337,7 +337,7 @@ document.addEventListener('keydown', e => {
   const boite = e.target.nextElementSibling;
   if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); choisie = (choisie + (e.key === 'ArrowDown' ? 1 : -1) + propositions.length) % propositions.length;
     majPropositions(e.target, boite, choisie); }
-  else if(e.key === 'Enter' || e.key === 'Tab'){ e.preventDefault(); inserer(e.target, choisie); }
+  else if((e.key === 'Enter' || e.key === 'Tab') && !e.isComposing){ e.preventDefault(); inserer(e.target, choisie); }
   else if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); propositions = []; boite.hidden = true; majPropositions(e.target, boite); }
 }, true);
 document.addEventListener('mousedown', e => { const li = e.target.closest && e.target.closest('[data-propose]'); if(!li) return; e.preventDefault(); inserer(li.closest('.avec-suggestions').querySelector('input'), Number(li.dataset.propose)); });

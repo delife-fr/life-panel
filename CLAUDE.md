@@ -178,8 +178,15 @@ page reste sur « Chargement… ».
   un champ : `majPropositions` (outils.js). Une suppression : `confirmer({…, danger:true})` met le clavier sur
   « Annuler ». Un texte teinté par la section : `color-mix(… var(--section) var(--part-section) …)` ; le rouge d'un
   bouton : `--critique-plein`. Jamais `outline:none` sur un champ : `outline:2px solid transparent` (contraste élevé).
-  Restent à faire (priorités faibles) : cibles au doigt, en-tête vide d'Idées, `modulepreload`, tailles en rem, lien
-  d'évitement, `<dialog>` natif.
+  Suite (2/12, priorités faibles) : **tailles de texte en rem** (jamais en px ; `<meta name="text-scale">` suit la taille
+  choisie dans le téléphone ; une boîte qui contient du texte prend `min-height`, pas `height`), **cibles de 24 px au
+  moins** au doigt (`@media (pointer:coarse)`), un Entrée géré à la main ignore `e.isComposing` (clavier Android), une
+  colonne sans titre a un nom caché (`sr` d'une colonne, « Actions » par défaut), lien « Aller au contenu » (premier Tab).
+  **Fenêtres** : la fiche et la confirmation sont des `<dialog>` ouverts par `showModal()` (fond inerte, Échap, retour,
+  clavier rendu : le navigateur), clic à côté par `closedby="any"` (à la main pour Safari) ; le message du bas est un
+  popover « manual » qui entre dans la fenêtre ouverte (`placerToast`), sinon « Annuler » serait inerte. **Chargement** :
+  `index.html` liste tous les fichiers du démarrage (`modulepreload`, feuilles des sections) : un nouveau fichier JS ou
+  CSS de section s'y ajoute.
 - **Exemples** : Réglages › Données › « Charger des exemples » (modules/reglages/exemples.js) remplace les données de ce
   navigateur par des données fictives (synchro coupée tant qu'elles sont là, « Annuler » dans le message) ; à enrichir
   quand une fonction arrive.
@@ -206,7 +213,7 @@ page reste sur « Chargement… ».
 - **Sélection sur PC** (composant tableau, `selection`) : Ctrl + clic, Maj + clic, Échap ; une barre flottante en bas
   propose les actions ; glisser une ligne choisie emporte toute la sélection.
 - **Fiches au centre** : une grande tuile au milieu de l'écran, le site en arrière-plan (comme la modale de la v4.9) ;
-  pas de panneau à droite. Sur téléphone, plein écran depuis le bas.
+  pas de panneau à droite. Sur téléphone, plein écran depuis le bas. Un `<dialog>` natif depuis le 2/12 (voir Accessibilité).
 - **Glisser-déposer partout où c'est naturel** (moteur du prototype, souris et doigt), toujours doublé d'un bouton.
 - **Documents et Drive** : voir « Google Drive » ; un ancien lien `drive:PERSO/…` (v4.9) ouvre la recherche de Google Drive.
 - **Journal** : nouvelle liste `journal` dans les données ({date, texte, contacts, tags, projet}) ; la seule différence avec
@@ -223,7 +230,8 @@ page reste sur « Chargement… ».
 ## Architecture
 
 ```
-index.html            la coquille : conteneurs vides, règle de sécurité (CSP), feuilles de style du noyau, app.js
+index.html            la coquille : conteneurs vides (fiche et confirmation en <dialog>), règle de sécurité (CSP), feuilles
+                      de style du noyau, app.js, la liste des fichiers à précharger (modulepreload)
 app.js                le démarrage : actions et clavier, sections, coquille, lecture des données, premier affichage
 noyau/
   outils.js           texte, dates à l'heure locale, montants (repris de la v4.9)

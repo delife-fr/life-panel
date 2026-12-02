@@ -33,68 +33,93 @@ export const blocPliable = (id, titre, html, {droite = ''} = {}) => { const plie
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-bloc-plier]'); if(!b) return;
   const s = b.closest('.pliable'), plie = !s.classList.contains('plie'); s.classList.toggle('plie', plie); b.setAttribute('aria-expanded', !plie); changerPref('plie.' + b.dataset.blocPlier, plie); });
 
-/* --- Messages en bas de l'écran (avec, au besoin, « Annuler ») ---
-   Le message ne part pas tant que la souris ou le clavier est dessus (le temps de lire, d'atteindre « Annuler ») ;
-   caché, il sort aussi du clavier (visibility dans coquille.css) ; après « Annuler », le clavier revient d'où il venait. */
-let tToast, dureeToast = 0, retourToast = null;
-const cacherToast = () => $('#toast').classList.remove('on');
+/* --- Les fenêtres : la fiche et la confirmation sont des <dialog> ouverts par showModal() ---
+   Le navigateur fait le reste : la fenêtre au-dessus de tout, le fond inerte (souris, clavier, lecteurs d'écran), Échap
+   et le geste retour, le clavier rendu à ce qui l'avait à la fermeture. Un clic à côté ferme (closedby="any") ; Safari ne
+   connaît pas closedby : le même geste à la main (un appui et un relâchement tous deux sur le fond). */
+const F = $('#fiche'), D = $('#dialogue'), T = $('#toast');
+function fermerAuClicDehors(d){
+  if(!d || 'closedBy' in HTMLDialogElement.prototype) return;
+  let bas = null; d.addEventListener('pointerdown', e => { bas = e.target; });
+  d.addEventListener('click', e => { if(e.target !== d || bas !== d) return; const r = d.getBoundingClientRect();
+    if(e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(); });
+}
+fermerAuClicDehors(F); fermerAuClicDehors(D);
+
+/* --- Messages en bas de l'écran (avec, au besoin, « Annuler ») : un popover « manual », au-dessus de tout ---
+   Le message ne part pas tant que la souris ou le clavier est dessus (le temps de lire, d'atteindre « Annuler ») ; caché,
+   il n'est plus affiché du tout (hors du clavier) ; après « Annuler », le clavier revient d'où il venait.
+   Une fenêtre ouverte rend inerte tout ce qui est hors d'elle : le message y entre le temps qu'elle est ouverte (placerToast),
+   sinon « Annuler » ne répondrait plus. Lecteurs d'écran : ariaNotify() là où il existe, sinon la zone role="status". */
+const NOTIFIE = 'ariaNotify' in Element.prototype;
+if(T && NOTIFIE){ T.setAttribute('role', 'region'); T.setAttribute('aria-label', 'Messages'); T.removeAttribute('aria-live'); }   /* annoncé par ariaNotify : une zone nommée, plus une zone « live » */
+let tToast, dureeToast = 0, retourToast = null, toastAffiche = false;
+const montrerToast = () => { try { if(!T.matches(':popover-open')) T.showPopover(); } catch(e){} };
+const cacherToast = () => { toastAffiche = false; try { T.hidePopover(); } catch(e){} };
 const minuterToast = d => { clearTimeout(tToast); tToast = setTimeout(cacherToast, d); };
+function placerToast(){
+  if(!T) return;
+  const ou = D.open ? D : F.open ? F : document.body;
+  if(T.parentElement !== ou) ou.appendChild(T);   /* le déplacer le cache : il est remontré, au-dessus de la fenêtre */
+  if(toastAffiche){ try { if(T.matches(':popover-open')) T.hidePopover(); } catch(e){} montrerToast(); }
+}
+if(T){
+  const dessus = () => T.matches(':hover') || T.contains(document.activeElement);
+  T.addEventListener('pointerenter', () => clearTimeout(tToast));
+  T.addEventListener('focusin', e => { clearTimeout(tToast); if(!T.contains(e.relatedTarget)) retourToast = e.relatedTarget; });
+  T.addEventListener('pointerleave', () => { if(toastAffiche && !dessus()) minuterToast(dureeToast); });
+  T.addEventListener('focusout', e => { if(toastAffiche && !T.contains(e.relatedTarget) && !T.matches(':hover')) minuterToast(dureeToast); });
+}
 export function toast(message, actions = null){
-  const m = $('#toast'); m.innerHTML = `<span>${esc(message)}</span>`;
-  if(!m.dataset.branche){ m.dataset.branche = '1';
-    const dessus = () => m.matches(':hover') || m.contains(document.activeElement);
-    m.addEventListener('pointerenter', () => clearTimeout(tToast));
-    m.addEventListener('focusin', e => { clearTimeout(tToast); if(!m.contains(e.relatedTarget)) retourToast = e.relatedTarget; });
-    m.addEventListener('pointerleave', () => { if(!dessus()) minuterToast(dureeToast); });
-    m.addEventListener('focusout', e => { if(!m.contains(e.relatedTarget) && !m.matches(':hover')) minuterToast(dureeToast); });
-  }
+  if(!T) return;
+  T.innerHTML = `<span>${esc(message)}</span>`;
   (actions || []).forEach(([texte, faire]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'toast-btn'; b.textContent = texte;
     b.onclick = () => { const retour = retourToast; cacherToast(); faire();
-      if(document.activeElement === b || !document.activeElement || document.activeElement === document.body) (retour && document.contains(retour) ? retour : $('#vue')).focus(); };
-    m.appendChild(b); });
-  m.classList.add('on'); retourToast = null;
+      const ici = document.activeElement;
+      if(ici === b || !ici || ici === document.body) (retour && document.contains(retour) && !retour.closest('[inert]') ? retour : F.open ? F : $('#vue')).focus(); };
+    T.appendChild(b); });
+  toastAffiche = true; retourToast = null; placerToast(); montrerToast();
+  if(NOTIFIE) T.ariaNotify(message + (actions && actions.length ? '. Actions possibles.' : ''));
+  else requestAnimationFrame(() => { const s = T.firstElementChild; if(s) s.textContent = message; });   /* un changement dans la zone affichée : annoncé */
   dureeToast = actions ? 8000 : Math.min(7000, Math.max(2600, String(message).length * 45));
   minuterToast(dureeToast);
 }
 
-/* --- Fond inerte pendant une fiche ou une confirmation (le clavier reste dans la fenêtre) --- */
-const FOND = ['#tete', '#vue', '#onglets', '#fab'];
-const inerte = on => FOND.forEach(s => { const x = $(s); if(x) x.inert = on; });
-
 /* --- Fiche : une grande tuile au centre de l'écran, le site en arrière-plan (sur téléphone : plein écran depuis le bas).
    Retour (Android) la ferme, comme Échap, la croix ou un clic à côté. --- */
-let fiche = {ouverte:false, avant:null, fermer:null};
+let fiche = {ouverte:false, fermer:null};
 export const ficheOuverte = () => fiche.ouverte;
 export function ouvrirFiche({titre, html, apres = null, aLaFermeture = null, large = false, pied = ''}){
-  const f = $('#fiche'), etaitOuverte = fiche.ouverte;
+  const etaitOuverte = fiche.ouverte;
   if(etaitOuverte && fiche.fermer){ const suite = fiche.fermer; fiche.fermer = null; try { suite(); } catch(e){ console.error(e); } }
-  if(!etaitOuverte) fiche.avant = document.activeElement;
   fiche.ouverte = true; fiche.fermer = aLaFermeture;
-  f.className = 'fiche' + (large ? ' large' : '');
+  F.className = 'fiche' + (large ? ' large' : '');
   /* Tout le contenu dans une boîte neuve à chaque ouverture : les gestes branchés par « apres » partent avec elle */
-  f.innerHTML = `<div class="fiche-boite"><div class="fiche-poignee" aria-hidden="true"></div><header class="fiche-tete"><h2>${esc(titre)}</h2>
+  F.innerHTML = `<div class="fiche-boite"><div class="fiche-poignee" aria-hidden="true"></div><header class="fiche-tete"><h1 id="fiche-titre">${esc(titre)}</h1>
     <button type="button" class="icone-btn" data-action="fermer-fiche" aria-label="Fermer">${ico('fermer', 20)}</button></header>
     <div class="fiche-corps">${html}</div>${pied ? `<footer class="fiche-pied">${pied}</footer>` : ''}</div>`;
-  f.setAttribute('aria-label', titre);
-  f.hidden = false; $('#voile').hidden = false; inerte(true);
-  requestAnimationFrame(() => { f.classList.add('on'); $('#voile').classList.add('on'); });
+  if(!F.open) F.showModal();
+  placerToast();
   if(!etaitOuverte && !(history.state && history.state.fiche)) history.pushState({fiche:true}, '');
-  if(apres) try { apres(f.firstElementChild); } catch(e){ console.error(e); }
-  const champ = f.querySelector('[autofocus]') || f.querySelector('.fiche-corps input, .fiche-corps textarea, .fiche-corps select, .fiche-corps button, .fiche-corps a') || f.querySelector('.fiche-tete button');
+  if(apres) try { apres(F.firstElementChild); } catch(e){ console.error(e); }
+  const champ = F.querySelector('[autofocus]') || F.querySelector('.fiche-corps input, .fiche-corps textarea, .fiche-corps select, .fiche-corps button, .fiche-corps a') || F.querySelector('.fiche-tete button');
   if(champ) champ.focus();
 }
 export function fermerFiche({depuisHistorique = false} = {}){
   if(!fiche.ouverte) return;
-  const f = $('#fiche'), suite = fiche.fermer;
+  const suite = fiche.fermer;
   fiche.fermer = null;
   if(suite) try { suite(); } catch(e){ console.error(e); }   /* avant de fermer : un champ en cours de saisie est enregistré */
   fiche.ouverte = false;
-  f.classList.remove('on'); $('#voile').classList.remove('on'); inerte(false);
-  setTimeout(() => { if(!fiche.ouverte){ f.hidden = true; $('#voile').hidden = true; f.innerHTML = ''; } }, 180);
+  if(F.open) F.close();   /* le navigateur rend le clavier à ce qui l'avait avant la fiche */
+  placerToast();
+  setTimeout(() => { if(!fiche.ouverte) F.innerHTML = ''; }, 250);   /* après le fondu de sortie */
   if(!depuisHistorique && history.state && history.state.fiche) history.back();
   window.dispatchEvent(new Event('lifepanel:fiche-fermee'));   /* la synchro attend la fermeture pour appliquer ce qui vient d'ailleurs */
-  if(fiche.avant && document.contains(fiche.avant)) fiche.avant.focus();
 }
+/* Fermée par le navigateur (clic à côté, geste retour) : le même chemin que la croix. Vérifier F.open : une fiche
+   rouverte aussitôt (une fiche en remplace une autre) ne doit pas se refermer à l'arrivée de cet évènement. */
+F.addEventListener('close', () => { if(fiche.ouverte && !F.open) fermerFiche(); });
 
 /* --- Une ligne pour ajouter vite : une phrase, Entrée. action = nom d'une action du registre, appelée avec le texte.
    mentions : « @ » propose les contacts et « # » les tags pendant la frappe (noyau/mentions.js), pour le journal --- */
@@ -104,22 +129,24 @@ export const champAjout = (action, texte, {id = '', donnees = {}, mentions = fal
   return mentions ? `<div class="avec-suggestions">${f}<ul class="suggestions" role="listbox" hidden></ul></div>` : f;
 };
 
-/* --- Confirmation (calme, au centre) : renvoie true ou false --- */
+/* --- Confirmation (calme, au centre, par-dessus une fiche s'il y en a une) : renvoie true ou false --- */
 export function confirmer({titre, texte = '', oui = 'Confirmer', non = 'Annuler', danger = false}){
   return new Promise(ok => {
-    const d = $('#dialogue'), avant = document.activeElement;
-    d.innerHTML = `<div class="dialogue-boite" role="alertdialog" aria-modal="true" aria-labelledby="dialogue-titre">
-      <h2 id="dialogue-titre">${esc(titre)}</h2>${texte ? `<p>${esc(texte)}</p>` : ''}
+    let fini = false;
+    D.innerHTML = `<h1 id="dialogue-titre">${esc(titre)}</h1>${texte ? `<p>${esc(texte)}</p>` : ''}
       <div class="dialogue-boutons"><button type="button" class="btn" data-r="non">${esc(non)}</button>
-      <button type="button" class="btn plein${danger ? ' danger' : ''}" data-r="oui">${esc(oui)}</button></div></div>`;
-    d.hidden = false; inerte(true); const f = $('#fiche'); if(f) f.inert = true;
-    const fin = r => { d.hidden = true; d.innerHTML = ''; inerte(fiche.ouverte); if(f) f.inert = false;
-      document.removeEventListener('keydown', touche, true); if(avant && document.contains(avant)) avant.focus(); ok(r); };
+      <button type="button" class="btn plein${danger ? ' danger' : ''}" data-r="oui">${esc(oui)}</button></div>`;
+    const fin = r => { if(fini) return; fini = true;
+      document.removeEventListener('keydown', touche, true); D.onclick = D.onclose = null;
+      if(D.open) D.close(); placerToast(); D.innerHTML = ''; ok(r); };
+    /* Échap ici ferme la confirmation seule (pas la fiche dessous) */
     const touche = e => { if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); fin(false); } };
     document.addEventListener('keydown', touche, true);
-    d.onclick = e => { const b = e.target.closest('[data-r]'); if(b) fin(b.dataset.r === 'oui'); else if(e.target === d) fin(false); };
+    D.onclick = e => { const b = e.target.closest('[data-r]'); if(b) fin(b.dataset.r === 'oui'); };
+    D.onclose = () => { if(!D.open) fin(false); };   /* un clic à côté, le geste retour */
+    D.showModal(); placerToast();
     /* Une suppression : le clavier sur « Annuler », pour qu'un Entrée de trop ne supprime rien */
-    d.querySelector(danger ? '[data-r="non"]' : '[data-r="oui"]').focus();
+    D.querySelector(danger ? '[data-r="non"]' : '[data-r="oui"]').focus();
   });
 }
 
@@ -217,9 +244,9 @@ export function brancherActions(){
     else if(e.key === ' ' && e.target.matches('[role="button"]')) e.preventDefault();   /* la page ne défile pas */
   });
   document.addEventListener('keyup', e => { if(e.key === ' ' && cliquable(e.target) && e.target.matches('[role="button"]')){ e.preventDefault(); e.target.click(); } });
-  $('#voile').addEventListener('click', () => fermerFiche());
   window.addEventListener('popstate', () => { if(fiche.ouverte && !(history.state && history.state.fiche)) fermerFiche({depuisHistorique:true}); });
   actionNoyau('fermer-fiche', () => fermerFiche());
+  actionNoyau('aller-contenu', () => $('#vue').focus());   /* le lien d'évitement (index.html) */
   /* Les lignes « ajouter vite » : Entrée envoie le texte à l'action de la section, puis le champ se vide et garde le curseur */
   document.addEventListener('submit', e => {
     const f = e.target.closest('[data-ajout]'); if(!f) return;
@@ -243,7 +270,7 @@ export function brancherClavier(){
     const champ = e.target.closest && e.target.closest('input, textarea, select, [contenteditable="true"]');
     const action = nom => { e.preventDefault(); const f = ACTIONS.get(nom); if(f) f(null, e); };
     if((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') return action('chercher');
-    if(champ || e.ctrlKey || e.metaKey || e.altKey || fiche.ouverte || !$('#dialogue').hidden) return;
+    if(champ || e.ctrlKey || e.metaKey || e.altKey || fiche.ouverte || D.open) return;
     if(e.key === '/') return action('chercher');
     if(e.key === 'c' || e.key === 'C') return action('noter');
     if(e.key === 't' || e.key === 'T') return action('tags');

@@ -11,12 +11,12 @@
   background:color-mix(in srgb, var(--section) 18%, var(--fond-2));border-bottom:1px solid color-mix(in srgb, var(--section) 40%, var(--bord))}
 :root[data-theme="jour"] .barre{background:color-mix(in srgb, var(--section) 12%, var(--fond-2))}
 .marque{display:flex;align-items:center;gap:9px;margin-right:12px;flex-shrink:0}
-.marque b{font:700 19px/1 var(--titre);letter-spacing:.04em;white-space:nowrap}
+.marque b{font:700 1.1875rem/1 var(--titre);letter-spacing:.04em;white-space:nowrap}
 .logo{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;background:linear-gradient(160deg, var(--accent-haut), var(--accent-fonce));color:var(--sur-accent);flex-shrink:0}
 .titre-section{display:none}
 
 .sections{display:flex;align-items:stretch;align-self:stretch;gap:2px;min-width:0}
-.sections a{display:flex;align-items:center;gap:7px;padding:0 11px;color:var(--texte-2);font-weight:500;font-size:13.5px;white-space:nowrap;position:relative;transition:color .12s}
+.sections a{display:flex;align-items:center;gap:7px;padding:0 11px;color:var(--texte-2);font-weight:500;font-size:0.84375rem;white-space:nowrap;position:relative;transition:color .12s}
 .sections a:hover{color:var(--texte)}
 .sections a svg{color:var(--texte-3);transition:color .12s}
 .sections a:hover svg{color:var(--c)}
@@ -27,21 +27,21 @@
 .sections .nb{margin-left:2px}
 
 .barre-droite{margin-left:auto;display:flex;align-items:center;gap:4px;flex-shrink:0}
-.recherche{display:flex;align-items:center;gap:9px;height:36px;padding:0 10px 0 11px;margin-right:6px;border-radius:8px;background:color-mix(in srgb, var(--fond) 55%, transparent);
-  border:1px solid var(--bord);color:var(--texte-3);font-size:13.5px}
+.recherche{display:flex;align-items:center;gap:9px;min-height:36px;padding:0 10px 0 11px;margin-right:6px;border-radius:8px;background:color-mix(in srgb, var(--fond) 55%, transparent);
+  border:1px solid var(--bord);color:var(--texte-3);font-size:0.84375rem}
 .recherche:hover{border-color:var(--bord-fort);color:var(--texte-2)}
 .recherche span{min-width:90px;text-align:left}
 @media (min-width:1100px) and (max-width:1599px){ .recherche span,.recherche kbd{display:none} .recherche{width:36px;padding:0;justify-content:center} .barre-droite .btn.plein{width:38px;padding:0} .barre-droite .btn.plein span{display:none} }
-kbd{font:500 11px/1 var(--sans);padding:4px 6px;border-radius:4px;border:1px solid var(--bord-fort);color:var(--texte-3)}
+kbd{font:500 0.6875rem/1 var(--sans);padding:4px 6px;border-radius:4px;border:1px solid var(--bord-fort);color:var(--texte-3)}
 .barre .icone-btn.actif{color:var(--texte);background:color-mix(in srgb, var(--section) 22%, transparent)}
 .seul-tel{display:none!important}
 .avec-nb .nb-place{position:absolute;top:2px;right:0}
-.avec-nb .nb{min-width:17px;height:17px;font-size:10.5px;padding:0 4px}
+.avec-nb .nb{min-width:17px;min-height:17px;font-size:0.65625rem;padding:0 4px}
 
 .sous-menu{display:flex;gap:2px;padding:6px 20px;background:color-mix(in srgb, var(--section) 6%, var(--fond));border-bottom:1px solid var(--bord);
   overflow-x:auto;scrollbar-width:none}
 .sous-menu::-webkit-scrollbar{display:none}
-.sous-menu a{padding:6px 13px;border-radius:6px;color:var(--texte-2);font-weight:500;font-size:13.5px;white-space:nowrap;flex-shrink:0}
+.sous-menu a{padding:6px 13px;border-radius:6px;color:var(--texte-2);font-weight:500;font-size:0.84375rem;white-space:nowrap;flex-shrink:0}
 .sous-menu a:hover{color:var(--texte);background:var(--panneau-2)}
 .sous-menu a.actif{color:var(--texte);background:color-mix(in srgb, var(--section) 24%, transparent)}
 
@@ -57,44 +57,55 @@ kbd{font:500 11px/1 var(--sans);padding:4px 6px;border-radius:4px;border:1px sol
 
 /* --- « Plus » : les autres sections --- */
 .liste-plus{display:flex;flex-direction:column;gap:4px}
-.liste-plus a{display:flex;align-items:center;gap:14px;padding:10px 8px;border-radius:10px;font-weight:500;font-size:15px}
+.liste-plus a{display:flex;align-items:center;gap:14px;padding:10px 8px;border-radius:10px;font-weight:500;font-size:0.9375rem}
 .liste-plus a:hover{background:var(--panneau-2)}
 .liste-plus .nb{margin-left:auto}
 .pastille-section{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb, var(--c) 18%, transparent)}
 
-/* --- Fiche : une grande tuile au centre, le site en arrière-plan (téléphone : plein écran depuis le bas) --- */
-/* Fiche, voile et confirmation retiennent le défilement : arrivé au bout (ou sur le voile), la page derrière ne bouge pas.
-   overscroll-behavior n'agit que sur un conteneur de défilement : d'où l'overflow du voile et de la fiche. */
-.voile{position:fixed;inset:0;z-index:60;background:var(--voile);opacity:0;transition:opacity .18s;overflow:hidden;overscroll-behavior:contain}
-.voile.on{opacity:1}
-.fiche{position:fixed;z-index:61;left:50%;top:50%;width:min(680px, calc(100vw - 48px));max-height:min(86vh, 900px);display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:contain;
-  background:var(--panneau);border:1px solid var(--bord);border-radius:14px;box-shadow:var(--ombre-haute);
-  transform:translate(-50%, -48%) scale(.98);opacity:0;transition:transform .2s var(--ease),opacity .16s}
+/* --- Fiche : une grande tuile au centre, le site en arrière-plan (téléphone : plein écran depuis le bas) ---
+   Un <dialog> ouvert par showModal() : au-dessus de tout, son fond (::backdrop) est le voile. L'entrée part de
+   @starting-style ; la sortie garde la fenêtre affichée le temps du fondu (display et overlay en allow-discrete :
+   ailleurs que dans Chrome, elle disparaît d'un coup). Fenêtre et voile retiennent le défilement : arrivé au bout (ou sur
+   le voile), la page derrière ne bouge pas (overscroll-behavior n'agit que sur un conteneur de défilement : d'où l'overflow). */
+.fiche{inset:0;margin:auto;padding:0;width:min(680px, calc(100vw - 48px));max-width:none;max-height:min(86vh, 900px);flex-direction:column;
+  overflow:hidden;overscroll-behavior:contain;color:var(--texte);background:var(--panneau);border:1px solid var(--bord);border-radius:14px;box-shadow:var(--ombre-haute);
+  opacity:0;transform:translateY(2%) scale(.98);transition:transform .2s var(--ease), opacity .16s, display .2s, overlay .2s;transition-behavior:allow-discrete}
+.fiche[open]{display:flex;opacity:1;transform:none}
+@starting-style{ .fiche[open]{opacity:0;transform:translateY(2%) scale(.98)} }
 .fiche.large{width:min(960px, calc(100vw - 48px))}
-.fiche.on{transform:translate(-50%, -50%);opacity:1}
 .fiche::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;border-radius:14px 14px 0 0;background:var(--section)}
+.fiche::backdrop,.dialogue::backdrop{background:var(--voile);overflow:hidden;overscroll-behavior:contain}
+.fiche::backdrop{opacity:0;transition:opacity .18s, display .2s, overlay .2s;transition-behavior:allow-discrete}
+.fiche[open]::backdrop{opacity:1}
+@starting-style{ .fiche[open]::backdrop{opacity:0} }
 .fiche-boite{display:flex;flex-direction:column;min-height:0;max-height:inherit;flex:1}
 .fiche-poignee{display:none}
 .fiche-tete{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 14px 12px 24px;border-bottom:1px solid var(--bord)}
-.fiche-tete h2{font:700 24px/1.1 var(--titre);letter-spacing:.01em;min-width:0;overflow-wrap:anywhere}
+.fiche-tete h1{font:700 1.5rem/1.1 var(--titre);letter-spacing:.01em;min-width:0;overflow-wrap:anywhere}
 .fiche-corps{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:20px 24px 24px}
 .fiche-pied{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 24px 16px;border-top:1px solid var(--bord)}
 .fiche-pied .droite{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
 .fiche-pied .gauche{display:flex;gap:6px;flex-wrap:wrap}
 
-/* --- Confirmation --- */
-.dialogue{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:20px;background:var(--voile);overflow:auto;overscroll-behavior:contain}
-.dialogue-boite{width:min(420px, 100%);background:var(--panneau);border:1px solid var(--bord);border-radius:12px;padding:22px;box-shadow:var(--ombre-haute)}
-.dialogue-boite h2{font-size:16px;margin:0 0 8px}
-.dialogue-boite p{color:var(--texte-2)}
+/* --- Confirmation (un <dialog> aussi, par-dessus une fiche s'il y en a une) --- */
+.dialogue{inset:0;margin:auto;width:min(420px, calc(100vw - 40px));max-width:none;padding:22px;overscroll-behavior:contain;
+  color:var(--texte);background:var(--panneau);border:1px solid var(--bord);border-radius:12px;box-shadow:var(--ombre-haute)}
+.dialogue h1{font-size:1rem;margin:0 0 8px}
+.dialogue p{color:var(--texte-2)}
 .dialogue-boutons{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
 
-/* --- Messages --- */
-.toast{position:fixed;z-index:90;left:50%;bottom:24px;transform:translate(-50%, 16px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:14px;
-  max-width:min(560px, calc(100vw - 32px));padding:11px 16px;border-radius:10px;background:var(--panneau-3);border:1px solid var(--bord-fort);box-shadow:var(--ombre-haute);transition:opacity .2s,transform .2s var(--ease)}
-.toast.on{opacity:1;transform:translate(-50%, 0);pointer-events:auto}
-.toast-btn{color:var(--accent-texte);font-weight:600;white-space:nowrap;visibility:hidden;transition:visibility 0s .2s}   /* caché : hors du clavier */
-.toast.on .toast-btn{visibility:visible;transition-delay:0s}
+/* --- Lien d'évitement : invisible jusqu'au premier Tab, il mène au contenu de la page (sans changer l'adresse #/…) --- */
+.evitement{position:fixed;z-index:100;left:12px;top:10px;padding:8px 14px;border-radius:var(--r-petit);background:var(--accent-plein);color:var(--sur-accent);font-weight:600;transform:translateY(-160%)}
+.evitement:focus{transform:none}
+
+/* --- Messages : un popover « manual » (au-dessus de tout, fiche comprise) ; caché, il n'est plus affiché du tout --- */
+.toast{position:fixed;inset:auto auto 24px 50%;margin:0;width:max-content;display:flex;align-items:center;gap:14px;overflow:visible;color:var(--texte);
+  max-width:min(560px, calc(100vw - 32px));padding:11px 16px;border-radius:10px;background:var(--panneau-3);border:1px solid var(--bord-fort);box-shadow:var(--ombre-haute);
+  opacity:0;transform:translate(-50%, 16px);transition:opacity .2s, transform .2s var(--ease), display .2s, overlay .2s;transition-behavior:allow-discrete}
+.toast:not(:popover-open){display:none}
+.toast:popover-open{opacity:1;transform:translate(-50%, 0)}
+@starting-style{ .toast:popover-open{opacity:0;transform:translate(-50%, 16px)} }
+.toast-btn{color:var(--accent-texte);font-weight:600;white-space:nowrap;min-height:32px;padding:0 4px}
 
 /* --- PC moyen (1 100 à 1 399 px) : les sections sans icône, la recherche en icône --- */
 @media (min-width:1100px) and (max-width:1399px){
@@ -108,7 +119,7 @@ kbd{font:500 11px/1 var(--sans);padding:4px 6px;border-radius:4px;border:1px sol
 @media (max-width:1099px){
   .barre{padding:0 6px 0 16px;gap:2px}
   .marque,.sections,.masque-tel{display:none!important}
-  .titre-section{display:flex;align-items:center;gap:9px;margin:0;font:700 22px/1 var(--titre);letter-spacing:.02em;white-space:nowrap;overflow:hidden;min-width:0;flex:1}
+  .titre-section{display:flex;align-items:center;gap:9px;margin:0;font:700 1.375rem/1 var(--titre);letter-spacing:.02em;white-space:nowrap;overflow:hidden;min-width:0;flex:1}
   .titre-section > span{overflow:hidden;text-overflow:ellipsis}
   /* la barre du téléphone : des icônes plus serrées, et le nuage seulement s'il y a quelque chose à dire (erreur, hors ligne),
      pour que le titre de la section tienne (« Aujourd'hui » était coupé, 24/11) */
@@ -121,20 +132,23 @@ kbd{font:500 11px/1 var(--sans);padding:4px 6px;border-radius:4px;border:1px sol
   .seul-tel{display:inline-grid!important}
   .sous-menu{padding:6px 12px}
   .page{padding:20px 16px calc(var(--onglets) + 96px + env(safe-area-inset-bottom))}
-  .entete h1{font-size:30px}
+  .entete h1{font-size:1.875rem}
   .onglets{display:flex;position:fixed;z-index:30;left:0;right:0;bottom:0;height:calc(var(--onglets) + env(safe-area-inset-bottom));padding:0 4px env(safe-area-inset-bottom);
     background:color-mix(in srgb, var(--fond-2) 94%, transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--bord)}
-  .onglets > *{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--texte-3);font-size:11px;font-weight:500;position:relative}
+  .onglets > *{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--texte-3);font-size:0.6875rem;font-weight:500;position:relative}
+  /* texte agrandi (réglage du téléphone) : un nom d'onglet trop long finit en « … » au lieu de toucher le voisin */
+  .onglets > *{min-width:0} .onglets > * > span:not(.nb-place){max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .onglets .actif{color:var(--texte)}
   .onglets .actif svg{color:var(--section)}
   .onglets .actif::before{content:"";position:absolute;top:0;left:28%;right:28%;height:2px;border-radius:0 0 2px 2px;background:var(--section)}
   .onglets .nb-place{position:absolute;top:6px;left:calc(50% + 6px)}
-  .onglets .nb{min-width:17px;height:17px;font-size:10.5px;padding:0 4px}
+  .onglets .nb{min-width:17px;min-height:17px;font-size:0.65625rem;padding:0 4px}
   .fab{display:grid;place-items:center;position:fixed;z-index:31;right:16px;bottom:calc(var(--onglets) + 16px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:16px;
     background:var(--accent-plein);color:var(--sur-accent);box-shadow:0 10px 24px -8px rgba(31,102,240,.55)}
   .toast{bottom:calc(var(--onglets) + 16px + env(safe-area-inset-bottom))}
-  .fiche,.fiche.large{left:0;top:auto;bottom:0;width:100%;max-height:94dvh;border-radius:16px 16px 0 0;border-width:1px 0 0;transform:translateY(32px)}
-  .fiche.on{transform:none}
+  .fiche,.fiche.large{inset:auto 0 0 0;margin:0;width:100%;max-height:94dvh;border-radius:16px 16px 0 0;border-width:1px 0 0;transform:translateY(32px)}
+  .fiche[open]{transform:none}
+  @starting-style{ .fiche[open]{transform:translateY(32px)} }
   .fiche::before{border-radius:16px 16px 0 0}
   .fiche-poignee{display:block;width:40px;height:4px;border-radius:2px;background:var(--bord-fort);margin:8px auto 0}
   .fiche-tete{padding:8px 8px 10px 18px}

@@ -41,7 +41,7 @@ document.addEventListener('keydown', e => {
   const boite = boiteDe(e.target);
   if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); choisie = (choisie + (e.key === 'ArrowDown' ? 1 : -1) + propositions.length) % propositions.length;
     majPropositions(e.target, boite, choisie); }
-  else if(e.key === 'Enter' || e.key === 'Tab'){ e.preventDefault(); e.stopPropagation(); inserer(e.target, choisie); }
+  else if((e.key === 'Enter' || e.key === 'Tab') && !e.isComposing){ e.preventDefault(); e.stopPropagation(); inserer(e.target, choisie); }   /* pas pendant qu'un mot se compose */
   else if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); fermer(); }   /* ferme la liste, pas la fiche */
 }, true);
 document.addEventListener('mousedown', e => { const li = e.target.closest && e.target.closest('[data-mention]'); if(!li || !champActif) return; e.preventDefault(); inserer(champActif, Number(li.dataset.mention)); });

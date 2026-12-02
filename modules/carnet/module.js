@@ -76,7 +76,7 @@ const colonnesDrive = ici => [
   {id:'lp', titre:'Dossier LIFE PANEL', valeur:f => { const d = lieA(f); return d && d.projet ? nomDossier(d.projet) : ''; },
     html:f => { const d = lieA(f); return d && d.projet ? puceDossier(d.projet) : ''; }},
   {id:'modif', titre:'Modifié', tel:'droite', valeur:f => f.modifiedTime || '', html:f => f.modifiedTime ? quand(jourDe(f.modifiedTime)) : '—'},
-  {id:'ouvrir', titre:'', tel:'cache', html:f => `<a class="icone-btn petit" href="${esc(lienDrive(f))}" target="_blank" rel="noopener noreferrer" title="Ouvrir dans Drive" aria-label="Ouvrir dans Drive">${ico('externe', 14)}</a>`}
+  {id:'ouvrir', titre:'', sr:'Ouvrir dans Drive', tel:'cache', html:f => `<a class="icone-btn petit" href="${esc(lienDrive(f))}" target="_blank" rel="noopener noreferrer" title="Ouvrir dans Drive" aria-label="Ouvrir dans Drive">${ico('externe', 14)}</a>`}
 ];
 const actionsChoix = `${[['drive-choix-deplacer', 'Déplacer…', 'dossier'], ['drive-choix-lp', 'Dossier LIFE PANEL…', 'liste'], ['drive-choix-supprimer', 'Supprimer', 'corbeille']]
   .map(([a, t, i]) => `<button type="button" class="btn petit" data-action="${a}">${ico(i, 14)}<span>${t}</span></button>`).join('')}`;

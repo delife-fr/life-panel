@@ -4,7 +4,7 @@
 .page-carnet .avec-suggestions{max-width:640px}
 .tableau .col-texte{min-width:280px}
 .tableau .col-lien{max-width:280px}
-.source-drive{display:inline-flex;align-items:center;gap:5px;color:var(--texte-2);font-size:12.5px}
+.source-drive{display:inline-flex;align-items:center;gap:5px;color:var(--texte-2);font-size:0.78125rem}
 .source-drive svg{color:var(--c-vert)}
 .page-carnet .filtres{display:flex;gap:6px;flex-wrap:wrap}
 /* Documents (26/11) : l'explorateur du Drive, sur le modèle de la page Dossiers (l'arbre à gauche, le tableau à droite) */
@@ -14,12 +14,12 @@
 .arbre-drive{display:flex;flex-direction:column;padding:8px;border:1px solid var(--bord);border-radius:var(--r);background:var(--panneau);
   max-height:calc(100vh - 200px);overflow:auto;position:sticky;top:16px}
 .noeud-drive{display:flex;align-items:center;gap:6px;min-height:30px;padding:0 8px 0 calc(4px + var(--niveau, 0) * 16px);border-radius:6px;
-  color:var(--texte-2);font-size:13.5px;cursor:pointer;user-select:none}
+  color:var(--texte-2);font-size:0.84375rem;cursor:pointer;user-select:none}
 .noeud-drive > svg{flex-shrink:0;color:var(--texte-3)}
 .noeud-drive:hover{background:var(--panneau-2);color:var(--texte)}
 .noeud-drive.actif{background:color-mix(in srgb, var(--section) 22%, transparent);color:var(--texte);font-weight:600}
 .noeud-drive .noeud-nom{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.noeud-drive .n{font-size:11.5px;color:var(--texte-3);font-weight:600}
+.noeud-drive .n{font-size:0.71875rem;color:var(--texte-3);font-weight:600}
 .noeud-drive.lp{margin-bottom:6px}
 .noeud-fleche{display:grid;place-items:center;width:18px;height:18px;flex-shrink:0;padding:0;border:0;border-radius:4px;background:none;color:var(--texte-3);cursor:pointer}
 .noeud-fleche svg{transform:rotate(-90deg);transition:transform .15s}
@@ -28,13 +28,13 @@ button.noeud-fleche:hover{background:var(--panneau-2);color:var(--texte)}
 .nom-drive{display:inline-flex;align-items:flex-start;gap:8px}
 .nom-drive svg{flex-shrink:0;margin-top:2px;color:var(--texte-3)}
 .nom-drive .extrait{display:block}
-.fiche-drive .valeur{color:var(--texte-2);font-size:14px;padding:4px 0}
+.fiche-drive .valeur{color:var(--texte-2);font-size:0.875rem;padding:4px 0}
 .destinations .btn.choix{padding-left:calc(12px + var(--niveau, 0) * 18px)}
 .arbre-drive .arbre-plier{display:none}
 @media (max-width:900px){
   .explorateur{grid-template-columns:minmax(0, 1fr)}
   .arbre-drive{position:static;max-height:320px}
-  .arbre-drive .arbre-plier{display:flex;align-items:center;gap:8px;width:100%;padding:6px 8px;border:0;background:none;color:var(--texte);font-weight:600;font-size:14px;cursor:pointer;text-align:left}
+  .arbre-drive .arbre-plier{display:flex;align-items:center;gap:8px;width:100%;padding:6px 8px;border:0;background:none;color:var(--texte);font-weight:600;font-size:0.875rem;cursor:pointer;text-align:left}
   .arbre-drive .arbre-plier svg{transition:transform .15s;flex-shrink:0}
   .arbre-drive.plie{max-height:none;overflow:visible}
   .arbre-drive.plie > :not(.arbre-plier){display:none}
