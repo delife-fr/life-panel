@@ -105,6 +105,7 @@ kbd{font:500 0.6875rem/1 var(--sans);padding:4px 6px;border-radius:4px;border:1p
 .toast:not(:popover-open){display:none}
 .toast:popover-open{opacity:1;transform:translate(-50%, 0)}
 @starting-style{ .toast:popover-open{opacity:0;transform:translate(-50%, 16px)} }
+.toast > span{min-width:0}
 .toast-btn{color:var(--accent-texte);font-weight:600;white-space:nowrap;min-height:32px;padding:0 4px}
 
 /* --- PC moyen (1 100 à 1 399 px) : les sections sans icône, la recherche en icône --- */

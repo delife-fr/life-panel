@@ -80,7 +80,7 @@ input.coche:checked::after{content:"";width:9px;height:5px;border:2px solid var(
   .tableau table,.tableau tbody{display:block}
   .tableau thead{display:none}
   .tableau tbody tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:12px 14px;margin:0 0 8px;background:var(--panneau);border:1px solid var(--bord);border-radius:var(--r)}
-  .tableau td{display:block;padding:0;border:0}
+  .tableau td{display:block;padding:0;border:0;min-width:0;max-width:100%}
   .tableau .t-coche{order:0;width:auto}
   .tableau .t-titre{order:1;flex:1 1 0;min-width:0}
   .tableau .t-droite{order:2;margin-left:auto}
@@ -204,6 +204,8 @@ a.puce.dossier:hover{background:color-mix(in srgb, var(--c, var(--c-gris)) 36%, 
 .carre.raye{background:repeating-linear-gradient(45deg, var(--c) 0 3px, color-mix(in srgb, var(--c) 45%, var(--panneau)) 3px 5px)}   /* une catégorie rayée */
 .lien-dossier{display:inline-flex;align-items:center;gap:7px;color:var(--texte);text-decoration:none;white-space:nowrap}
 .lien-dossier:hover{text-decoration:underline;text-decoration-color:var(--c, var(--texte-3))}
+/* sur téléphone, un long nom de dossier passe à la ligne au lieu de pousser la carte hors de l'écran */
+@media (max-width:700px){ .lien-dossier{white-space:normal;overflow-wrap:anywhere} }
 /* Liste déroulante qui peut montrer une couleur (dossier, chemin) */
 .deroulant{position:relative}
 .deroulant-bouton{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;padding:0 12px;border:1px solid var(--bord);border-radius:var(--r-petit);background:var(--panneau-2);color:var(--texte);font:inherit;text-align:left;cursor:pointer}
