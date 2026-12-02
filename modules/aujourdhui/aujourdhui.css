@@ -17,8 +17,8 @@
 .ligne-jour .corps{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;cursor:pointer}
 .ligne-jour.rdv{cursor:pointer}
 .ligne-jour .t{color:var(--texte);font-weight:500;overflow-wrap:anywhere}
-.ligne-jour .s{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;color:var(--texte-3)}
-.ligne-jour .heure{flex:0 0 64px;font-weight:600;font-size:13px;color:color-mix(in srgb, var(--c-violet) 80%, var(--texte));padding-top:1px}
+.ligne-jour .s{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:0.78125rem;color:var(--texte-3)}
+.ligne-jour .heure{flex:0 0 64px;font-weight:600;font-size:0.8125rem;color:color-mix(in srgb, var(--c-violet) 80%, var(--texte));padding-top:1px}
 .ligne-jour.passe{opacity:.55}
 .ligne-jour.tache .coche{margin-top:1px}
 .ligne-jour.fait .t{color:var(--texte-3);text-decoration:line-through}
@@ -26,11 +26,11 @@
 
 .a-ranger p{color:var(--texte-2)}
 .liste-venir{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
-.liste-venir li{display:flex;align-items:flex-start;gap:10px;padding:7px 4px;border-radius:var(--r-petit);cursor:pointer;color:var(--texte-2);font-size:13.5px}
+.liste-venir li{display:flex;align-items:flex-start;gap:10px;padding:7px 4px;border-radius:var(--r-petit);cursor:pointer;color:var(--texte-2);font-size:0.84375rem}
 .liste-venir li:hover{background:color-mix(in srgb, var(--panneau-2) 70%, transparent)}
 .liste-venir li svg{margin-top:2px;color:var(--c-rose);flex-shrink:0}
 .liste-venir li.preavis svg{color:var(--attention)}
 .liste-venir li.expire svg{color:var(--critique)}
 .liste-venir b{color:var(--texte);font-weight:600}
 .gros-chiffre{margin:0 0 12px;color:var(--texte-2)}
-.gros-chiffre b{font-size:24px;color:var(--texte);margin-right:6px;font-variant-numeric:tabular-nums}
+.gros-chiffre b{font-size:1.5rem;color:var(--texte);margin-right:6px;font-variant-numeric:tabular-nums}

@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- La taille du texte choisie dans le téléphone s'applique (les tailles sont en rem) -->
+<meta name="text-scale" content="scale">
 <!-- Sécurité : seuls les fichiers de ce site peuvent s'exécuter (aucun script en ligne, aucun autre site) ; la page ne peut se
      connecter qu'à elle-même, à l'API GitHub (synchro) et à l'API Google Drive (Documents). Plus d'empreinte à recalculer. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://www.googleapis.com; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
@@ -21,8 +23,59 @@
 <link rel="stylesheet" href="noyau/styles/coquille.css">
 <link rel="stylesheet" href="noyau/styles/composants.css">
 <script type="module" src="app.js"></script>
+<!-- Tous les fichiers chargés au démarrage, demandés d'un coup au lieu de l'un après l'autre (import après import) :
+     un fichier JS ou une feuille de style de section ajouté(e) s'ajoute aussi ici. -->
+<link rel="modulepreload" href="modules/liste.js">
+<link rel="modulepreload" href="noyau/outils.js">
+<link rel="modulepreload" href="noyau/donnees.js">
+<link rel="modulepreload" href="noyau/stockage.js">
+<link rel="modulepreload" href="noyau/modules.js">
+<link rel="modulepreload" href="noyau/interface.js">
+<link rel="modulepreload" href="noyau/capture.js">
+<link rel="modulepreload" href="noyau/fiches.js">
+<link rel="modulepreload" href="noyau/glisser.js">
+<link rel="modulepreload" href="noyau/tableau.js">
+<link rel="modulepreload" href="noyau/mentions.js">
+<link rel="modulepreload" href="noyau/synchro.js">
+<link rel="modulepreload" href="noyau/notifications.js">
+<link rel="modulepreload" href="noyau/drive.js">
+<link rel="modulepreload" href="noyau/icones.js">
+<link rel="modulepreload" href="noyau/calculs.js">
+<link rel="modulepreload" href="noyau/adresses.js">
+<link rel="modulepreload" href="noyau/affichage.js">
+<link rel="modulepreload" href="noyau/finance.js">
+<link rel="modulepreload" href="noyau/preferences.js">
+<link rel="modulepreload" href="noyau/colonnes.js">
+<link rel="modulepreload" href="noyau/fichiers.js">
+<link rel="modulepreload" href="noyau/markdown.js">
+<link rel="modulepreload" href="modules/aujourdhui/module.js">
+<link rel="modulepreload" href="modules/idees/module.js">
+<link rel="modulepreload" href="modules/calendrier/module.js">
+<link rel="modulepreload" href="modules/taches/module.js">
+<link rel="modulepreload" href="modules/dossiers/module.js">
+<link rel="modulepreload" href="modules/finance/module.js">
+<link rel="modulepreload" href="modules/carnet/module.js">
+<link rel="modulepreload" href="modules/contacts/module.js">
+<link rel="modulepreload" href="modules/reglages/module.js">
+<link rel="modulepreload" href="modules/recherche/module.js">
+<link rel="modulepreload" href="modules/tags/module.js">
+<link rel="modulepreload" href="modules/aide/module.js">
+<link rel="modulepreload" href="modules/finance/releve.js">
+<link rel="modulepreload" href="modules/contacts/vcard.js">
+<link rel="modulepreload" href="modules/reglages/exemples.js">
+<link rel="preload" href="modules/aujourdhui/aujourdhui.css" as="style">
+<link rel="preload" href="modules/calendrier/calendrier.css" as="style">
+<link rel="preload" href="modules/carnet/carnet.css" as="style">
+<link rel="preload" href="modules/contacts/contacts.css" as="style">
+<link rel="preload" href="modules/dossiers/dossiers.css" as="style">
+<link rel="preload" href="modules/finance/finance.css" as="style">
+<link rel="preload" href="modules/idees/idees.css" as="style">
+<link rel="preload" href="modules/recherche/recherche.css" as="style">
+<link rel="preload" href="modules/reglages/reglages.css" as="style">
+<link rel="preload" href="modules/taches/taches.css" as="style">
 </head>
 <body>
+<button type="button" class="evitement" data-action="aller-contenu">Aller au contenu</button>
 <div class="tete" id="tete">
   <header class="barre" id="barre"></header>
   <nav class="sous-menu" id="sous-menu" aria-label="Sous-menu" hidden></nav>
@@ -30,10 +83,10 @@
 <main class="page" id="vue" tabindex="-1"><div class="vide">Chargement…</div></main>
 <nav class="onglets" id="onglets" aria-label="Sections"></nav>
 <button type="button" class="fab" id="fab" data-action="noter" aria-label="Noter quelque chose"></button>
-<div class="voile" id="voile" hidden></div>
-<section class="fiche" id="fiche" role="dialog" aria-modal="true" tabindex="-1" hidden></section>
-<div class="dialogue" id="dialogue" hidden></div>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<!-- Fiche et confirmation : des <dialog> ouverts par showModal() (noyau/interface.js) ; le message du bas : un popover -->
+<dialog class="fiche" id="fiche" closedby="any" aria-labelledby="fiche-titre"></dialog>
+<dialog class="dialogue" id="dialogue" closedby="any" role="alertdialog" aria-labelledby="dialogue-titre"></dialog>
+<div class="toast" id="toast" popover="manual" role="status" aria-live="polite"></div>
 <noscript><div class="vide">LIFE PANEL a besoin de JavaScript.</div></noscript>
 </body>
 </html>

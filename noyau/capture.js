@@ -165,7 +165,7 @@ export function ouvrirCapture(texte = '', type = 'idee'){
       /* Rangé : la fenêtre se ferme ; s'il manque l'essentiel, la fiche à compléter la remplace */
       const ranger = () => { const t = zone.value.trim(); if(!t) return zone.focus(); if(enregistrerCapture(t, typeChoisi)) fermerFiche(); };
       zone.addEventListener('input', maj);
-      zone.addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); ranger(); } });
+      zone.addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); if(!e.isComposing) ranger(); } });   /* isComposing : Entrée valide un mot (clavier Android) */
       boite.addEventListener('click', e => {
         const b = e.target.closest('[data-capture-type]');
         if(b){ typeChoisi = b.dataset.captureType; boite.querySelectorAll('[data-capture-type]').forEach(x => { const on = x === b; x.classList.toggle('actif', on); x.setAttribute('aria-checked', on); }); maj(); zone.focus(); }

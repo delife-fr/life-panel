@@ -118,7 +118,8 @@ function corps(cfg){
   const choisies = new Set(choixTableau(cfg.id));
   const th = c => { const actif = r.tri === c.id, sens = actif ? (r.sens > 0 ? 'ascending' : 'descending') : 'none';
     return `<th class="col-${esc(c.id)}${c.num ? ' num' : ''}" ${c.valeur ? `aria-sort="${sens}"` : ''}>${c.valeur
-      ? `<button type="button" data-tableau-tri="${esc(cfg.id)}" data-col="${esc(c.id)}">${esc(c.titre)}${actif ? ico(r.sens > 0 ? 'haut' : 'bas', 13, 2) : ''}</button>` : esc(c.titre)}</th>`; };
+      ? `<button type="button" data-tableau-tri="${esc(cfg.id)}" data-col="${esc(c.id)}">${esc(c.titre)}${actif ? ico(r.sens > 0 ? 'haut' : 'bas', 13, 2) : ''}</button>`
+      : c.titre ? esc(c.titre) : `<span class="sr">${esc(c.sr || 'Actions')}</span>`}</th>`; };   /* une colonne sans titre (boutons) : nommée quand même */
   const td = (c, x) => { const h = c.html(x) ?? ''; const vide = h === '' || h === '—';
     return `<td class="col-${esc(c.id)}${c.num ? ' num' : ''} t-${c.tel || 'sous'}${vide ? ' t-vide' : ''}" data-label="${esc(c.titre)}">${h}</td>`; };
   const ligne = x => { const depot = typeof cfg.depot === 'function' ? cfg.depot(x) : cfg.depot, id = esc(cfg.cle(x)), choisie = choisies.has(String(cfg.cle(x))), cl = [cfg.classe ? cfg.classe(x) || '' : '', choisie ? 'choisie' : ''].filter(Boolean).join(' ');
@@ -192,7 +193,7 @@ function choisir(cfg, cle, plage){
 document.addEventListener('mousedown', e => { if(e.shiftKey && e.target.closest && e.target.closest('tr[data-tableau-ligne]')) e.preventDefault(); });
 /* Échap vide le choix (quand aucune fiche n'est ouverte) ; changer de page aussi */
 document.addEventListener('keydown', e => {
-  if(e.key !== 'Escape' || !$('#fiche').hidden || !$('#dialogue').hidden) return;
+  if(e.key !== 'Escape' || $('#fiche').open || $('#dialogue').open) return;
   const ids = [...ETATS.entries()].filter(([, s]) => s.choix.size).map(([id]) => id); if(!ids.length) return;
   ids.forEach(id => { viderChoix(id); redessiner(id); });
 });
