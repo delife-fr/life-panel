@@ -41,8 +41,10 @@ export function parCategorie(liste, periode, {cliquable = true, max = 0} = {}){
     <circle r="${R}" cx="90" cy="90" fill="none" stroke="var(--panneau-2)" stroke-width="26"/>${arcs}
     <text x="90" y="86" text-anchor="middle" class="anneau-total">${esc(eur(total))}</text><text x="90" y="106" text-anchor="middle" class="anneau-sous">${hors.size ? 'sans ' + pluriel(hors.size, 'catégorie') : 'dépensé'}</text></svg>`;
   const ligne = p => { const out = hors.has(p.nom);
-    return `<li class="${out ? 'retiree' : ''}"${cliquable ? ` data-action="finance-retirer" data-periode="${esc(periode)}" data-cat="${esc(p.nom)}" tabindex="0" title="${out ? 'Remettre dans le calcul' : 'Retirer du calcul'}"` : ''}>
-      <span class="pastille-cat${/-r$/.test(p.couleur) ? ' raye' : ''}" style="--c:${teinte(p.couleur)}"></span><span class="nom">${esc(p.nom || 'À catégoriser')}</span>
+    /* Toute la ligne se clique ; au clavier, c'est le nom qui est le bouton (un <li> ne peut pas l'être) */
+    const action = cliquable ? ` data-action="finance-retirer" data-periode="${esc(periode)}" data-cat="${esc(p.nom)}" title="${out ? 'Remettre dans le calcul' : 'Retirer du calcul'}"` : '';
+    return `<li class="${out ? 'retiree' : ''}"${action}>
+      <span class="pastille-cat${/-r$/.test(p.couleur) ? ' raye' : ''}" style="--c:${teinte(p.couleur)}"></span><span class="nom"${cliquable ? `${action} role="button" tabindex="0" aria-label="${esc((p.nom || 'À catégoriser') + ' : ' + (out ? 'remettre dans le calcul' : 'retirer du calcul'))}"` : ''}>${esc(p.nom || 'À catégoriser')}</span>
       <span class="part">${out || !total ? '—' : Math.round(p.val / total * 100) + ' %'}</span><span class="val">${esc(eur(p.val))}</span></li>`; };
   const montrees = max ? parts.filter(p => !hors.has(p.nom)).slice(0, max) : parts;
   return `<div class="par-categorie${cliquable ? '' : ' compact'}">${svg}<ul class="legende">${montrees.map(ligne).join('')}</ul></div>`;

@@ -14,7 +14,7 @@ const AIDE = [
     ['Plusieurs', 'glisser une ligne choisie (Ctrl + clic) emporte toutes celles choisies'], ['Doigt', 'appui long, puis glisser']]],
   ['Tableaux', [['Clic sur un titre', 'trier (nouveau clic : l’autre sens) ; ex. Dossier dans le Journal : un dossier dans l’ordre'],
     ['Ctrl + clic · Maj + clic', 'choisir plusieurs lignes (Tâches), puis la barre du bas'], ['Carré de couleur', 'un clic sur le dossier d’une ligne ouvre ce dossier'],
-    ['Flèche', 'plier ou déplier un tableau ou un bloc (Finance)']]],
+    ['Flèche', 'plier ou déplier un tableau ou un bloc (Finance)'], ['Tab, puis Entrée · Espace', 'ouvrir une ligne au clavier']]],
   ['Écrire', [['@', 'dans le Journal : choisir une personne (l’entrée apparaît dans sa fiche)'], ['#', 'un tag, dans les lignes d’ajout et le Journal'],
     [', (virgule)', 'dans le champ Tags d’une fiche : les tags existants sont proposés']]],
   ['Finance', [['Clic sur une catégorie', 'la retirer du calcul de l’anneau (nouveau clic : la remettre)'], ['Comptes pointés', 'seuls les comptes pointés comptent dans les totaux']]]
