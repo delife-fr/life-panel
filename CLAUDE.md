@@ -140,7 +140,10 @@ page reste sur « Chargement… ».
 - **Notes** : la fiche (grande) montre la note mise en forme par la liseuse Markdown de la v4.9 (noyau/markdown.js) :
   « Lire » / « Écrire », cases « - [ ] » cochables, [[Titre]] ouvre la note ou le contact (crée la note qui manque).
 - **Largeur** (24/11) : les pages prennent toute la largeur de l'écran (plus de max-width en px) ; seules les lignes
-  « ajouter vite » gardent 640 px.
+  « ajouter vite » gardent 640 px. **Rien ne dépasse de l'écran** (2/12 : une adresse web collée dans une idée élargissait
+  la page du téléphone, et la fiche s'ouvrait à cette largeur) : un mot trop long passe à la ligne (`overflow-wrap:
+  break-word` sur body) ; un élément flex qui contient du texte prend `min-width:0` ; ne pas compter sur
+  `overflow-x:hidden` (celui de body n'empêche pas le téléphone d'élargir la page). Vérifier sur 320 px de large : `innerWidth` doit rester 320 (il grandit quand la page déborde).
 - **Arbre des chemins** : les traits ├ └ │ de la hiérarchie (Dossiers). L'utilisateur le range lui-même (24/11) : glisser
   un chemin sur un autre (il passe dessous, avec ses sous-chemins et ses dossiers ; sur « Tous les dossiers » : racine),
   croix à droite du nom pour le supprimer (ses dossiers remontent dans le parent), « Annuler » dans le message
