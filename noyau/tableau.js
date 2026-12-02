@@ -38,6 +38,7 @@ import {$, esc, correspond, cleNom, propreNom, hachage} from './outils.js';
 import {ico} from './icones.js';
 import {ACTIONS} from './modules.js';
 import {pref, changerPref} from './preferences.js';
+import {lienValeur} from './affichage.js';
 
 const PAQUET = 50;
 const CONFIGS = new Map();   /* le dernier tableau affiché sous ce nom */
@@ -74,7 +75,7 @@ export function colonnesAttributs(lignes){
   lignes.forEach(x => (x.attributs || []).forEach(a => { const k = cleNom(a.nom); if(k && !noms.has(k)) noms.set(k, propreNom(a.nom)); }));
   return [...noms.entries()].sort((a, b) => a[1].localeCompare(b[1], 'fr', {sensitivity:'base'})).map(([k, nom]) => {
     const v = x => { const a = (x.attributs || []).find(y => cleNom(y.nom) === k); return a ? propreNom(a.valeur) : ''; };
-    return {id:'attr' + hachage(k), titre:nom, html:x => esc(v(x)) || '—', valeur:v};
+    return {id:'attr' + hachage(k), titre:nom, html:x => lienValeur(v(x)) || esc(v(x)) || '—', valeur:v};   /* une adresse web ou un e-mail : un lien */
   });
 }
 

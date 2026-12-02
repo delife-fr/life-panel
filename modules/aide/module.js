@@ -5,7 +5,8 @@ import {ouvrirFiche} from '../../noyau/interface.js';
 
 const AIDE = [
   ['Partout', [['Ctrl K · /', 'chercher ; Entrée ouvre la page de résultats (#tag compris)'], ['C', 'noter en une phrase (« essence 45 samedi dernier »)'],
-    ['T', 'les tags'], ['?', 'cette aide'], ['1 … 8', 'changer de section'], ['Échap', 'fermer, annuler un glisser']]],
+    ['T', 'les tags'], ['?', 'cette aide'], ['1 … 8', 'changer de section'], ['Échap', 'fermer, annuler un glisser'],
+    ['Lieu, adresse, lien', 'en bleu : un clic l’ouvre (Google Maps, le site, la visio, l’appel, l’e-mail) ; dans une fiche, le crayon pour le modifier']]],
   ['Glisser-déposer', [['Idée', 'sur l’onglet d’une section (Tâches, Calendrier, Finance, Carnet, Contacts) : elle devient une tâche, un rendez-vous…'],
     ['Tâche', 'sur un jour du Calendrier, sur l’onglet Calendrier (choisir le jour) ou sur une liste'], ['Rendez-vous', 'sur un autre jour du Calendrier'],
     ['Dossier', 'sur un chemin de l’arbre (page Dossiers) : il y est rangé'],

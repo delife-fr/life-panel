@@ -106,6 +106,7 @@ input.coche:checked::after{content:"";width:9px;height:5px;border:2px solid var(
 .etape:has(.e-ok:checked) .e-t{color:var(--texte-3);text-decoration:line-through}
 .attributs{display:flex;flex-direction:column;gap:6px;margin:0 0 6px}
 .attribut{display:grid;grid-template-columns:minmax(0, 1fr) minmax(0, 1.4fr) auto;gap:6px;align-items:center}
+.attribut .champ-lien{min-width:0}
 @media (max-width:520px){ .formulaire .champ.demi,.formulaire .champ.quart{flex-basis:100%} }
 
 /* --- Fenêtre « Noter » --- */
@@ -165,6 +166,15 @@ body:has(.tableau-choix) .toast{bottom:92px}
 .lien-externe{display:inline-flex;align-items:center;gap:5px;color:var(--accent-texte);text-decoration:none;max-width:100%;overflow:hidden}
 .lien-externe span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lien-externe:hover{text-decoration:underline}
+/* Un champ de fiche montré en lien (lieu, adresse, lien, téléphone, e-mail) : le lien bleu dans le cadre du champ, le crayon
+   à droite ; un clic à côté du lien rouvre le champ (fiches.js). Le texte entier se lit : il passe à la ligne. */
+.champ-lien:not(.ecrire) > :is(input, textarea),.champ-lien.ecrire > .champ-lien-vue{display:none}
+.champ-lien-vue{display:flex;align-items:center;gap:8px;min-height:38px;padding:4px 4px 4px 11px;border:1px solid var(--bord);border-radius:var(--r-petit);background:var(--champ);cursor:text}
+.champ-lien-vue > a,.champ-lien-vue > .champ-lien-texte{margin-right:auto;min-width:0;padding:4px 0}
+.champ-lien-vue .lien-externe{align-items:flex-start;overflow:visible}
+.champ-lien-vue .lien-externe .ic{flex-shrink:0;margin-top:1px}
+.champ-lien-vue .lien-externe span,.champ-lien-texte{white-space:pre-line;overflow-wrap:anywhere}
+.champ-lien-vue .icone-btn{flex-shrink:0;align-self:flex-start}
 a.puce.dossier{text-decoration:none;color:var(--texte)}
 a.puce.dossier:hover{background:color-mix(in srgb, var(--c, var(--c-gris)) 36%, var(--panneau))}
 .journal-fiche{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto}
