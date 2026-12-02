@@ -15,7 +15,7 @@ import {depenses, somme} from '../../noyau/finance.js';
 import {DB, modifie, ajouter} from '../../noyau/donnees.js';
 import {occurrences, trierTaches, nomDossier, cheminDossier, heureIci, texteHeures} from '../../noyau/calculs.js';
 import {nomsContacts, personnes} from '../../noyau/colonnes.js';
-import {puceDossier, puceTags, lienCarte} from '../../noyau/affichage.js';
+import {puceDossier, puceTags, lienCarte, lienDocument} from '../../noyau/affichage.js';
 import {entete, champAjout, toast, ouvrirFiche, fermerFiche, rendre} from '../../noyau/interface.js';
 import {lien} from '../../noyau/adresses.js';
 import {tableau} from '../../noyau/tableau.js';
@@ -108,6 +108,7 @@ function pageAgenda(){
       {id:'type', titre:'Type', valeur:it => it.type, html:it => { const [nom, c] = {tache:['Tâche', 'vert'], evenement:['Rendez-vous', 'violet'], mouvement:['Dépense', 'herbe']}[it.type];
         return `<span class="puce type" style="--c:var(--c-${c})">${nom}</span>`; }},
       {id:'lieu', titre:'Lieu', valeur:it => it.x.lieu || '', html:it => lienCarte(it.x.lieu) || '—'},
+      {id:'lien', titre:'Lien', valeur:it => it.type === 'evenement' ? it.x.lien || '' : '', html:it => (it.type === 'evenement' && lienDocument(it.x.lien)) || '—'},   /* la visio en un clic */
       personnes(it => it.type === 'evenement' ? it.x.contacts : []),
       {id:'dossier', titre:'Dossier', valeur:it => nomDossier(it.x.projet), html:it => puceDossier(it.x.projet) || '—'},
       {id:'tags', titre:'Tags', html:it => puceTags(it.x.tags) || '—'}

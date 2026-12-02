@@ -7,7 +7,7 @@
 import {esc, dateISO, maintenant, aujourdhui, propreNom, cleNom, dateCourte, versDate, iso, norm, majPropositions} from './outils.js';
 import {ico} from './icones.js';
 import {DB, FORMES, ajouter, modifie, retirer, assurerCategorie, assurerCompte, TEINTES, normaliserLien} from './donnees.js';
-import {adresseCarte, adresseDocument} from './affichage.js';
+import {adresseCarte, adresseDocument, genreValeur} from './affichage.js';
 import {dossiersActifs, arbreChemins, lireChemin, couleurDossier, tousLesTags, listesTriees, categoriesFrequentes, couleurCategorie, compteParDefaut, toucherDossier, cocherTache, etatDocument, FUSEAUX, nomFuseau, contactsCites} from './calculs.js';
 import {ouvrirFiche, fermerFiche, toast} from './interface.js';
 import {actionNoyau} from './modules.js';
@@ -225,12 +225,14 @@ const LIENS = {
   tel:{ico:'tel', href:v => 'tel:' + v.replace(/[^\d+]/g, ''), titre:'Appeler'},
   mail:{ico:'mail', href:v => 'mailto:' + v.trim(), titre:'Écrire un e-mail'}
 };
+/* genre 'auto' : la valeur d'un attribut libre, un lien seulement si c'est une adresse web ou un e-mail */
+const enLien = (genre, v) => genre === 'auto' ? !!genreValeur(v) : !!String(v || '').trim();
 function vueLien(genre, v){
-  const g = LIENS[genre], t = String(v || '').trim(), h = t ? g.href(t) : '';
+  const g = LIENS[genre === 'auto' ? genreValeur(v) || 'web' : genre], t = String(v || '').trim(), h = t ? g.href(t) : '';
   return h ? `<a class="lien-externe" href="${esc(h)}"${g.dehors ? ' target="_blank" rel="noopener noreferrer"' : ''} title="${esc(g.titre)}">${ico(g.ico, 15)}<span>${esc(t)}</span></a>`
     : `<span class="champ-lien-texte">${esc(t)}</span>`;   /* pas une adresse valable (ex. un chemin sur l'ordinateur) : le texte seul */
 }
-const champLien = (genre, html, v, nom) => `<div class="champ-lien${String(v || '').trim() ? '' : ' ecrire'}" data-champ-lien="${genre}"><div class="champ-lien-vue">${vueLien(genre, v)}
+const champLien = (genre, html, v, nom) => `<div class="champ-lien${enLien(genre, v) ? '' : ' ecrire'}" data-champ-lien="${genre}"><div class="champ-lien-vue">${vueLien(genre, v)}
   <button type="button" class="icone-btn petit" data-lien-modifier aria-label="Modifier : ${esc(nom)}" title="Modifier">${ico('modifier', 15)}</button></div>${html}</div>`;
 function ecrireLien(z){ z.classList.add('ecrire'); const c = z.querySelector('input, textarea'); c.focus(); c.setSelectionRange(c.value.length, c.value.length); }
 document.addEventListener('click', e => {
@@ -241,7 +243,7 @@ document.addEventListener('click', e => {
   if(zc){ e.preventDefault(); ecrireLien(zc); }
 });
 document.addEventListener('focusout', e => {
-  const z = e.target.closest && e.target.closest('.champ-lien.ecrire'); if(!z || !e.target.matches('input, textarea') || !e.target.value.trim()) return;
+  const z = e.target.closest && e.target.closest('.champ-lien.ecrire'); if(!z || !e.target.matches('input, textarea') || !enLien(z.dataset.champLien, e.target.value)) return;
   z.querySelector('.champ-lien-vue').firstElementChild.outerHTML = vueLien(z.dataset.champLien, e.target.value); z.classList.remove('ecrire');
 });
 
@@ -289,7 +291,7 @@ function champ(f, d, x, liste){
   return `<div class="champ${d.demi ? ' demi' : ''}${d.quart ? ' quart' : ''}"><label ${EN_LISTE.has(d.k) ? `id="${id}-e"` : `for="${id}"`}>${esc(d.t)}</label>${html}</div>`;
 }
 const ligneAttribut = (a = {nom:'', valeur:''}) => `<div class="attribut"><input type="text" class="a-nom" value="${esc(a.nom)}" placeholder="Nom (ex. Téléphone pro)" aria-label="Nom de l’attribut">
-  <input type="text" class="a-valeur" value="${esc(a.valeur)}" placeholder="Valeur" aria-label="Valeur"><button type="button" class="icone-btn petit" data-attribut-retirer aria-label="Retirer cet attribut">${ico('fermer', 14)}</button></div>`;
+  ${champLien('auto', `<input type="text" class="a-valeur" value="${esc(a.valeur)}" placeholder="Valeur" aria-label="Valeur">`, a.valeur, 'Valeur')}<button type="button" class="icone-btn petit" data-attribut-retirer aria-label="Retirer cet attribut">${ico('fermer', 14)}</button></div>`;
 
 /* Une ligne à cocher (étape d'une tâche, À lui dire…) : une case et un texte (Entrée ajoute la suivante) */
 const ligneEtape = (e = {t:'', ok:false}) => `<div class="etape"><input type="checkbox" class="coche e-ok"${e.ok ? ' checked' : ''} aria-label="Fait">

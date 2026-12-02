@@ -4,6 +4,7 @@
 import {esc} from './outils.js';
 import {nomDossier, couleurDossier, cheminDossier} from './calculs.js';
 import {ico} from './icones.js';
+import {normaliserLien} from './donnees.js';
 import {lien} from './adresses.js';
 
 /* Le dossier d'un élément (le « super tag ») : son petit carré de couleur et son nom ; un clic ouvre le dossier */
@@ -28,4 +29,7 @@ export const lienMail = m => m ? `<a class="lien-externe" href="mailto:${esc(m)}
 /* Un lieu ou une adresse : un clic l'ouvre dans Google Maps (2/12) ; une adresse sur plusieurs lignes y part en une ligne */
 export const adresseCarte = t => { const q = String(t || '').split('\n').map(s => s.trim()).filter(Boolean).join(', ');
   return q ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q) : ''; };
+/* La valeur d'un attribut libre (2/12) : une adresse web ou un e-mail devient un lien ; sinon le texte tel quel */
+export const genreValeur = v => { const t = String(v || '').trim(); return /^(https?:\/\/|www\.)\S+$/i.test(t) ? 'web' : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t) ? 'mail' : ''; };
+export const lienValeur = v => { const g = genreValeur(v), t = String(v || '').trim(); return g === 'web' ? lienDocument(normaliserLien(t)) : g === 'mail' ? lienMail(t) : ''; };
 export const lienCarte = t => { const h = adresseCarte(t); return h ? `<a class="lien-externe" href="${esc(h)}" target="_blank" rel="noopener noreferrer" title="Ouvrir dans Google Maps">${ico('lieu', 13)}<span>${esc(String(t).trim().replace(/\s*\n\s*/g, ', '))}</span></a>` : ''; };

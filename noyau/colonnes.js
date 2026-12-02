@@ -36,7 +36,9 @@ const COLONNES = {
     {id:'titre', titre:'Rendez-vous', tel:'titre', valeur:e => e.titre, html:e => esc(e.titre) + (e.recurrence && e.recurrence.freq ? ` <span class="faible" title="Se répète">${ico('repeter', 13)}</span>` : '')},
     {id:'date', titre:'Date', tel:'droite', garder:true, valeur:e => e.date + ' ' + (e.heure || ''), html:e => quand(e.date)},
     {id:'heure', titre:'Heure', html:e => e.heure ? esc(texteHeures(e, e.date)) : '—'},
-    {id:'lieu', titre:'Lieu', valeur:e => e.lieu, html:e => lienCarte(e.lieu) || '—'}, personnes(e => e.contacts), dossier, tags],
+    {id:'lieu', titre:'Lieu', valeur:e => e.lieu, html:e => lienCarte(e.lieu) || '—'},
+    {id:'lien', titre:'Lien', valeur:e => e.lien || '', html:e => lienDocument(e.lien) || '—'},   /* la visio en un clic (2/12) */
+    personnes(e => e.contacts), dossier, tags],
   notes:() => [
     {id:'titre', titre:'Titre', tel:'titre', valeur:n => n.titre, html:n => esc(n.titre)},
     {id:'extrait', titre:'Extrait', html:n => texteNote(n) ? `<span class="extrait">${esc(texteNote(n))}</span>` : '—'},

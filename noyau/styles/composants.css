@@ -106,6 +106,7 @@ input.coche:checked::after{content:"";width:9px;height:5px;border:2px solid var(
 .etape:has(.e-ok:checked) .e-t{color:var(--texte-3);text-decoration:line-through}
 .attributs{display:flex;flex-direction:column;gap:6px;margin:0 0 6px}
 .attribut{display:grid;grid-template-columns:minmax(0, 1fr) minmax(0, 1.4fr) auto;gap:6px;align-items:center}
+.attribut .champ-lien{min-width:0}
 @media (max-width:520px){ .formulaire .champ.demi,.formulaire .champ.quart{flex-basis:100%} }
 
 /* --- Fenêtre « Noter » --- */

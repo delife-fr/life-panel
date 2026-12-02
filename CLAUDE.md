@@ -95,7 +95,9 @@ page reste sur « Chargement… ».
   un e-mail s'ouvrent aussi. Dans une fiche, un tel champ rempli se montre en lien bleu ; le crayon, un clic à côté du lien
   ou sur son libellé le rouvre pour l'écrire, et il redevient un lien quand on le quitte (`champLien`, fiches.js). Dans
   les tableaux de rendez-vous, Calendrier › Agenda et Aujourd'hui, le lieu est un lien Google Maps (`lienCarte`,
-  affichage.js) ; téléphone, e-mail et lien d'un document l'étaient déjà dans les tableaux.
+  affichage.js), et le lien d'un rendez-vous (la visio) aussi : colonne « Lien », à côté du lieu dans Aujourd'hui ;
+  téléphone, e-mail et lien d'un document l'étaient déjà dans les tableaux. La valeur d'un **attribut libre** qui est une
+  adresse web ou un e-mail est un lien, dans la fiche (champ « auto ») comme dans sa colonne (`genreValeur`, `lienValeur`).
 - **Cases à cocher carrées** (comme le prototype). **Aide « ? »** en haut à droite (modules/aide) : raccourcis et gestes,
   à tenir à jour quand un geste arrive. **Tags d'une fiche** (et, depuis le 26/11, **Personnes** d'un rendez-vous) :
   après chaque virgule, les tags existants (ou les contacts) sont proposés pendant la frappe, sans tenir compte des accents
