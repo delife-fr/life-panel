@@ -189,10 +189,8 @@ a.puce.dossier:hover{background:color-mix(in srgb, var(--c, var(--c-gris)) 36%, 
 .choix-dossiers .puce.choisie{outline:2px solid var(--accent);outline-offset:1px}
 .nuancier{display:flex;flex-wrap:wrap;gap:8px}
 .pastille-choix{width:28px;height:28px;border-radius:7px;border:2px solid transparent;background:var(--c);cursor:pointer;padding:0}
-.pastille-choix.raye{background:repeating-linear-gradient(45deg, var(--c) 0 4px, color-mix(in srgb, var(--c) 45%, var(--panneau)) 4px 7px)}
 .pastille-choix.choisie{border-color:var(--texte);box-shadow:0 0 0 2px var(--panneau)}
 .pastille-cat{display:inline-block;width:11px;height:11px;border-radius:3px;background:var(--c);flex-shrink:0;vertical-align:-1px}
-.pastille-cat.raye{background:repeating-linear-gradient(45deg, var(--c) 0 3px, color-mix(in srgb, var(--c) 45%, var(--panneau)) 3px 5px)}
 .tableau-plier{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;padding:4px 6px;border:0;background:none;color:var(--texte);font-weight:600;font-size:0.9375rem;cursor:pointer;border-radius:var(--r-petit)}
 .tableau-plier:hover{background:var(--panneau-2)}
 .tableau-plier svg{transition:transform .15s}
@@ -201,7 +199,6 @@ a.puce.dossier:hover{background:color-mix(in srgb, var(--c, var(--c-gris)) 36%, 
 .tableau.plie > .tableau-barre,.tableau.plie > .tableau-corps{display:none}
 /* Le dossier d'un élément : un carré de couleur et son nom (comme dans le prototype) */
 .carre{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c, var(--c-gris));flex-shrink:0}
-.carre.raye{background:repeating-linear-gradient(45deg, var(--c) 0 3px, color-mix(in srgb, var(--c) 45%, var(--panneau)) 3px 5px)}   /* une catégorie rayée */
 .lien-dossier{display:inline-flex;align-items:center;gap:7px;color:var(--texte);text-decoration:none;white-space:nowrap}
 .lien-dossier:hover{text-decoration:underline;text-decoration-color:var(--c, var(--texte-3))}
 /* sur téléphone, un long nom de dossier passe à la ligne au lieu de pousser la carte hors de l'écran */
@@ -253,7 +250,6 @@ a.puce.dossier:hover{background:color-mix(in srgb, var(--c, var(--c-gris)) 36%, 
 .legende li.retiree .nom,.legende li.retiree .val{color:var(--texte-3);text-decoration:line-through}
 .legende li.retiree .pastille-cat{opacity:.35}
 .pastille-cat{display:inline-block;width:11px;height:11px;border-radius:3px;background:var(--c);flex-shrink:0;vertical-align:-1px}
-.pastille-cat.raye{background:repeating-linear-gradient(45deg, var(--c) 0 3px, color-mix(in srgb, var(--c) 45%, var(--panneau)) 3px 5px)}
 .tableau .puce .pastille-cat{margin-right:5px;width:8px;height:8px}
 @media (max-width:700px){ .par-categorie{grid-template-columns:minmax(0, 1fr);justify-items:center} .legende{width:100%} }
 

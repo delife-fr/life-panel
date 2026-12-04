@@ -127,7 +127,7 @@ function pageCategories(){
   const an = aujourdhui().slice(0, 4), deLaCat = c => DB.mouvements.filter(m => m.type !== 'revenu' && m.categorie === c);
   return entete('Catégories', {sur:'Finance'}) + `<div class="page-finance">${champAjout('categorie-ajouter', 'Ajouter une catégorie…')}${tableau({id:'categories', lignes:DB.categories, cle:c => c, ouvrir:'categorie-ouvrir',
     tri:{col:'annee', sens:-1}, vide:'Aucune catégorie.', colonnes:[
-      {id:'nom', titre:'Catégorie', tel:'titre', valeur:c => c, html:c => `<span class="pastille-cat${/-r$/.test(couleurCategorie(c)) ? ' raye' : ''}" style="--c:${teinte(couleurCategorie(c))}"></span> ${esc(c)}`},
+      {id:'nom', titre:'Catégorie', tel:'titre', valeur:c => c, html:c => `<span class="pastille-cat" style="--c:${teinte(couleurCategorie(c))}"></span> ${esc(c)}`},
       {id:'n', titre:'Dépenses', num:true, valeur:c => deLaCat(c).length, html:c => String(deLaCat(c).length)},
       {id:'annee', titre:'En ' + an, num:true, valeur:c => somme(deLaCat(c).filter(dans(an))), html:c => esc(eur(somme(deLaCat(c).filter(dans(an)))))},
       {id:'derniere', titre:'Dernière', valeur:c => deLaCat(c).reduce((d, m) => m.date > d ? m.date : d, ''), html:c => { const d = deLaCat(c).reduce((x, m) => m.date > x ? m.date : x, ''); return d ? esc(dateCourte(d) + ' ' + d.slice(0, 4)) : '—'; }}
@@ -149,8 +149,9 @@ function ouvrirCompte(nom){
 function ouvrirCategorie(nom){
   if(!DB.categories.includes(nom)) return;
   const couleur = couleurCategorie(nom), n = DB.mouvements.filter(m => m.categorie === nom).length;
+  const prises = Object.fromEntries(DB.categories.filter(c => c !== nom).map(c => [couleurCategorie(c), c]));
   ouvrirFiche({titre:'Catégorie', html:`<form class="formulaire" novalidate><div class="champ"><label for="nom-cat">Nom</label><input type="text" id="nom-cat" value="${esc(nom)}"></div>
-      <div class="champ"><span class="etiquette">Couleur</span>${nuancier('couleur-cat', COULEURS_CAT, couleur)}</div>
+      <div class="champ"><span class="etiquette">Couleur</span>${nuancier('couleur-cat', COULEURS_CAT, couleur, prises)}</div>
       <p class="faible">${esc(pluriel(n, 'dépense'))}. Un nom déjà pris réunit les deux catégories.</p></form>`,
     pied:`<button type="button" class="btn discret" data-action="categorie-supprimer" data-nom="${esc(nom)}">${ico('corbeille', 15)}<span>Supprimer</span></button><div class="droite"><button type="button" class="btn" data-action="fermer-fiche">Fermer</button></div>`,
     apres:b => b.querySelector('form').addEventListener('submit', e => { e.preventDefault(); fermerFiche(); }),
@@ -167,7 +168,10 @@ function ouvrirCategorie(nom){
         change = true;
       }
       if(co && co.value !== couleurCategorie(cible) && !(v && v !== nom && DB.categories.includes(cible) && cible !== v)){
-        DB.couleursCategories = [...DB.couleursCategories.filter(x => x.nom !== cible), {nom:cible, couleur:co.value}]; change = true;
+        /* Une couleur déjà prise : l'autre catégorie reçoit l'ancienne couleur de celle-ci (jamais deux fois la même) */
+        const ancienne = couleurCategorie(cible), autre = DB.categories.find(c => c !== cible && couleurCategorie(c) === co.value);
+        DB.couleursCategories = [...DB.couleursCategories.filter(x => x.nom !== cible && x.nom !== autre), ...(autre ? [{nom:autre, couleur:ancienne}] : []), {nom:cible, couleur:co.value}];
+        change = true;
       }
       if(change) modifie('categorie');
     }});

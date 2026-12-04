@@ -158,8 +158,13 @@ page reste sur « Chargement… ».
   appelé après chaque remplacer()) : les branches qui n'existent plus disparaissent, un chemin ajouté à la main reste, et
   le chemin d'un dossier déjà créé n'est pas déplacé. Fait sur les vraies données le 25/11. Pour changer encore la
   hiérarchie de départ : nouveau CHEMINS_DEPART, l'actuel gardé pour le reconnaître, et `arbre: 3`.
-- **Couleurs** des catégories et des dossiers : 14 teintes (les 9 de la v4.9 + cyan, brun, olive, indigo, gris) et 13
-  rayées (TEINTES, COULEURS_CAT dans donnees.js).
+- **Couleurs** des catégories et des dossiers (4/12, à la demande : « pas assez de couleurs », deux catégories avaient le
+  même vert rayé) : **23 teintes unies, plus de rayures** (COULEURS_CAT ; TEINTES = elles + le gris, dans donnees.js), les
+  jetons `--t-…` de jetons.css, à part des `--c-…` de l'interface (sections, types). Calculées pour que deux d'entre elles ne
+  se ressemblent jamais (écart OKLab ≥ 12 ; l'ancien rouge et l'ancien orange étaient à 5,7). **Jamais deux catégories de la
+  même couleur** (tant qu'il y en a 23 au plus) : à la lecture, une couleur rayée de la v4.9, le gris (« À catégoriser ») ou
+  un doublon devient une teinte libre (colorerCategories) ; dans la fiche d'une catégorie, choisir une couleur déjà prise
+  échange les deux, et le survol d'une pastille dit à quelle catégorie elle est.
 - **Finance** : le tableau des mouvements, « Par catégorie » et « Mois par mois » se plient (flèche) ; Comptes : colonne
   « Pointé : oui / non » (la case de la v4.9 qui laisse un compte, ex. l'épargne, hors des totaux) ; la couleur d'une
   catégorie se choisit sur des pastilles. Les calculs et l'anneau sont dans noyau/finance.js (Finance et Aujourd'hui).

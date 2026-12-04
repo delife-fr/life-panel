@@ -2,7 +2,7 @@
    Les calculs dont plusieurs sections ont besoin (Aujourd'hui, Idées, Tâches, Calendrier, Finance…), repris de la v4.9
    (section D) sans changement de sens : une seule définition de « aujourd'hui » pour les tâches, les dates d'un événement
    qui se répète, les anniversaires, l'échéance des documents, les catégories de dépenses. */
-import {DB, definirApresRemplacement} from './donnees.js';
+import {DB, definirApresRemplacement, COULEURS_CAT} from './donnees.js';
 import {aujourdhui, versDate, ecartJours, pad, joursDansMois, norm, cleNom, unique, maintenant, pluriel, hachage, propreNom, heureTexte} from './outils.js';
 
 export const nonArchives = l => l.filter(x => !x.archive);
@@ -208,10 +208,9 @@ export const ideesArchivees = () => DB.inbox.filter(x => x.status === 'archived'
 
 /* --- Finance : catégories --- */
 export const sansCategorie = () => DB.mouvements.filter(m => m.type !== 'revenu' && !m.categorie);
-const TEINTES = ['bleu', 'orange', 'vert', 'jaune', 'rose', 'herbe', 'violet', 'rouge', 'prune'];
 export function couleurCategorie(nom){
   const x = (DB.couleursCategories || []).find(c => c.nom === nom);
-  return x ? x.couleur : TEINTES[hachage(cleNom(nom)) % TEINTES.length];
+  return x ? x.couleur : COULEURS_CAT[hachage(cleNom(nom)) % COULEURS_CAT.length];
 }
 /* Les catégories les plus utilisées d'abord */
 export function categoriesFrequentes(){

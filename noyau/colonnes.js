@@ -14,8 +14,8 @@ const annee = d => d && d.slice(0, 4) !== aujourdhui().slice(0, 4) ? ' ' + d.sli
 export const quand = d => d ? esc(dateCourte(d) + annee(d)) : '—';
 export const texteDateTache = t => t.date ? majuscule(jourCourt(t.date)) + (t.heure ? ' · ' + heureTexte(t.heure) : '') : '';
 export const nomsContacts = ids => (ids || []).map(id => (DB.contacts.find(c => c.id === id) || {}).nom).filter(Boolean);
-export const teinte = c => 'var(--c-' + String(c || 'gris').replace(/-r$/, '') + ')';
-export const puceCategorie = nom => nom ? `<span class="puce"><i class="pastille-cat${/-r$/.test(couleurCategorie(nom)) ? ' raye' : ''}" style="--c:${teinte(couleurCategorie(nom))}"></i>${esc(nom)}</span>` : '';
+export const teinte = c => 'var(--t-' + (c || 'gris') + ')';
+export const puceCategorie = nom => nom ? `<span class="puce"><i class="pastille-cat" style="--c:${teinte(couleurCategorie(nom))}"></i>${esc(nom)}</span>` : '';
 
 const dossier = {id:'dossier', titre:'Dossier', valeur:x => cheminDossier(x.projet).join(' › '), html:x => puceDossier(x.projet) || '—'};
 const tags = {id:'tags', titre:'Tags', valeur:x => (x.tags || []).join(' '), html:x => puceTags(x.tags) || '—'};
