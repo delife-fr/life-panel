@@ -330,3 +330,10 @@ Les modules ne s'importent **jamais** entre eux : ils passent par le noyau. Une 
   (journal avec @, dépenses, tâches, rendez-vous, notes, documents, contacts, idées, dossiers), avec les formes de
   `FORMES`. Elle refuse d'écrire une VERSION plus récente que la sienne (`VERSION_MAX = 24`) : une nouvelle VERSION ou
   une nouvelle forme d'élément → lui faire suivre (nouveau zip, que l'utilisateur recharge dans l'appli Claude).
+  **Depuis le 4/12** (plutôt qu'un serveur MCP, jugé inutile), elle met aussi à jour ce qui existe, d'après un récit de
+  la journée : `--chercher MOT…` (une ligne par élément trouvé, avec son id), `{"modifier": ID, champs…}` (mêmes champs
+  qu'à l'ajout, plus `fait`, `sauter` d'un rendez-vous qui se répète, `ferme` d'un dossier), `{"supprimer": ID}` (la
+  corbeille, comme l'appli), « annule » par la ligne `ANNULER {…}` de chaque écriture. **Demande de l'utilisateur** (il
+  dicte à l'oral sur l'appli Claude Android) : rien de ce qui existe ne change sans son accord ; `--apercu` d'abord,
+  montré ligne par ligne, très court (✓ faite, ✎ avant → après, ✗ supprimée, + ajout), puis « OK ? ». Un changement de
+  `FORMES` (champ d'une tâche, d'un rendez-vous…) touche aussi `modifier_element` du script.
