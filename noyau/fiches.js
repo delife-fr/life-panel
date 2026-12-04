@@ -64,7 +64,7 @@ const idChamp = (f, c) => `f-${f}-${c}`;
    etiquette : l'id du libellé visible ; nom : un libellé caché (une liste dans une ligne). classe, attrs : sur la boîte. */
 export function deroulant(id, options, valeur, {vide = '— aucun —', choixVide = true, etiquette = '', nom = '', classe = '', attrs = '', autofocus = false} = {}){
   const opts = options.map(o => Array.isArray(o) ? {v:o[0], texte:o[1]} : o).map(o => ({...o, v:String(o.v ?? '')}));
-  const lab = o => `${o.couleur ? `<i class="carre${/-r$/.test(o.couleur) ? ' raye' : ''}" style="--c:var(--c-${esc(o.couleur.replace(/-r$/, ''))})"></i>` : ''}<span>${esc(o.texte)}</span>`;
+  const lab = o => `${o.couleur ? `<i class="carre" style="--c:var(--t-${esc(o.couleur)})"></i>` : ''}<span>${esc(o.texte)}</span>`;
   const cur = opts.find(o => o.v === String(valeur ?? '')) || (vide === null ? opts[0] : null), eti = nom ? id + '-e' : etiquette;
   let groupe = null;
   const items = [...(vide !== null && choixVide ? [{v:'', texte:vide, vide:true}] : []), ...opts].map(o => { let h = '';
@@ -141,9 +141,9 @@ document.addEventListener('keydown', e => {
     aller(ordre.find(x => norm(x.textContent.trim()).startsWith(tape)));
   }
 }, true);
-/* Choisir une couleur : les pastilles elles-mêmes (rayées pour les couleurs « -r » des catégories) */
-export const nuancier = (id, couleurs, courant) => `<div class="nuancier" id="${id}" data-valeur="${esc(courant || '')}">${couleurs.map(c =>
-  `<button type="button" class="pastille-choix${/-r$/.test(c) ? ' raye' : ''}${c === courant ? ' choisie' : ''}" data-couleur="${esc(c)}" style="--c:var(--c-${esc(c.replace(/-r$/, ''))})" aria-label="${esc(c)}" aria-pressed="${c === courant}"></button>`).join('')}</div>`;
+/* Choisir une couleur : les pastilles elles-mêmes ; prises : {couleur: nom de ce qui l'a déjà}, dit au survol */
+export const nuancier = (id, couleurs, courant, prises = {}) => `<div class="nuancier" id="${id}" data-valeur="${esc(courant || '')}">${couleurs.map(c => { const nom = c + (prises[c] ? ' · ' + prises[c] : '');
+  return `<button type="button" class="pastille-choix${c === courant ? ' choisie' : ''}" data-couleur="${esc(c)}" style="--c:var(--t-${esc(c)})" aria-label="${esc(nom)}" title="${esc(nom)}" aria-pressed="${c === courant}"></button>`; }).join('')}</div>`;
 /* Un clic sur une pastille : la valeur change, le formulaire l'apprend (enregistrement automatique) */
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-couleur]'); if(!b) return;
@@ -158,8 +158,7 @@ const COMBOBOX = 'role="combobox" aria-autocomplete="list" aria-expanded="false"
 /* --- Catégorie et compte d'une dépense : on choisit dans la liste ou on écrit un nouveau nom (créé à l'enregistrement).
    2/12 : la même liste que celle des dossiers, avec la couleur de chaque catégorie, à la place de la liste <datalist> du
    navigateur (noire en thème nuit, sans couleur). Un clic ou ↓ montre tout ; écrire filtre, sans tenir compte des accents. --- */
-const pastilleCat = nom => { const c = couleurCategorie(nom);
-  return `<i class="pastille-cat${/-r$/.test(c) ? ' raye' : ''}" style="--c:var(--c-${esc(c.replace(/-r$/, ''))})"></i>`; };
+const pastilleCat = nom => `<i class="pastille-cat" style="--c:var(--t-${esc(couleurCategorie(nom))})"></i>`;
 const CHOIX = {
   categorie:{noms:categoriesFrequentes, marque:nom => DB.categories.some(c => cleNom(c) === cleNom(nom)) ? pastilleCat(nom) : ''},
   compte:{noms:() => DB.comptes.map(c => c.nom)}

@@ -77,7 +77,7 @@ function pageDossier(ctx){
     recherche:recherche(l), tags:x => x.tags || [], texteRecherche:'Chercher dans ' + nom.toLowerCase(), vide:'Rien ici pour l’instant.',
     colonnes:colonnes(l, lignes, {sansDossier:true}), ...plus});
   return entete(p.nom + (p.archive ? ' (fermé)' : ''), {sur:esc(cheminDe(p).join(' › ') || 'Dossier'), actions:bouton('Modifier', 'dossier-modifier', {icone:'modifier', attrs:`data-id="${esc(id)}"`})}) +
-    `<div class="page-dossiers" style="--section:var(--c-${couleurDossier(id)})">${p.resume ? `<p class="doux">${esc(p.resume)}</p>` : ''}
+    `<div class="page-dossiers" style="--section:var(--t-${couleurDossier(id)})">${p.resume ? `<p class="doux">${esc(p.resume)}</p>` : ''}
     ${champAjout('dossier-noter', texte + '…', {donnees:{dossier:id, type:capture}, mentions:l === 'journal'})}
     ${taches ? table('dossier-taches', lignes.filter(x => !x.fait), faites.length ? {vide:'Rien à faire dans ce dossier.'} : {}) : table('dossier-' + l, lignes)}
     ${faites.length ? table('dossier-taches-faites', faites, {pliable:'Faites', tri:{col:'date', sens:-1}, vide:'', rechercheDe:'dossier-taches'}) : ''}</div>`;

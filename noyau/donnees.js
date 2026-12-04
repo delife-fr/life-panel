@@ -15,20 +15,20 @@ export const PREAVIS_DEFAUT = 30;   /* jours avant l'échéance d'un document o�
 export const RAPPELS_EVT = [15, 60, 1440];
 const MAX_BUDGET = 1e9, MAX_MONTANT = 1e6;
 
-/* Catégories de dépenses de référence (v3.32) et les 9 principales, en couleur unie */
+/* Catégories de dépenses de référence (v3.32) */
 export const CATEGORIES_DEFAUT = ['Logement', 'Énergie et eau', 'Courses alimentaires', 'Restaurants et sorties', 'Transports et véhicule', 'Santé',
   'Hygiène et beauté', 'Assurances', 'Impôts et taxes', 'Abonnements et télécoms', 'Vêtements et accessoires', 'Maison et entretien',
   'High-tech et informatique', 'Loisirs et culture', 'Voyages et vacances', 'Cadeaux et dons', 'Frais professionnels', 'Divers'];
-const UNIES_REFERENCE = ['Logement', 'Courses alimentaires', 'Transports et véhicule', 'Santé', 'High-tech et informatique', 'Frais professionnels',
-  'Abonnements et télécoms', 'Impôts et taxes', 'Hygiène et beauté'];
 
-/* Couleurs : projets (6 teintes), catégories (9 teintes unies puis les mêmes rayées « -r ») */
+/* Couleurs : un nouveau projet prend l'une des 6 premières (COULEURS) ; catégories et dossiers se choisissent dans les autres.
+   4/12 : 23 teintes unies, nettement différentes deux à deux (jetons.css), à la place des 9 teintes de la v4.9 doublées de
+   rayures « -r » : on ne distinguait pas les rayées entre elles (deux catégories avaient même le même vert rayé), ni l'ancien
+   rouge de l'ancien orange. L'ordre compte : une catégorie sans couleur prend la moins utilisée, la première de la liste ;
+   après les 9 de la v4.9, chacune est la plus éloignée de celles d'avant. Le gris est celui de « À catégoriser ». */
 export const COULEURS = ['bleu', 'vert', 'jaune', 'rose', 'violet', 'orange'];
-export const TEINTES_CAT = ['bleu', 'orange', 'vert', 'jaune', 'rose', 'herbe', 'violet', 'rouge', 'prune'];
-/* v5 : quatre teintes de plus et le gris, au choix (la v4.9 n'en distribue que 9, unies ou rayées) */
-export const TEINTES = [...TEINTES_CAT, 'cyan', 'brun', 'olive', 'indigo', 'gris'];
-export const COULEURS_CAT = [...TEINTES, ...TEINTES.filter(c => c !== 'gris').map(c => c + '-r')];
-const rayeeCat = c => /-r$/.test(String(c));
+export const COULEURS_CAT = ['bleu', 'orange', 'vert', 'jaune', 'rose', 'herbe', 'violet', 'rouge', 'prune',
+  'ciel', 'citron', 'bordeaux', 'brun', 'cyan', 'indigo', 'sapin', 'turquoise', 'olive', 'lavande', 'dragee', 'fuchsia', 'sable', 'saumon'];
+export const TEINTES = [...COULEURS_CAT, 'gris'];
 
 /* --- Petites vérifications partagées --- */
 const itemsContact = a => Array.isArray(a) ? a.filter(i => i && i.t).map(i => ({t:txt(i.t), ok:!!i.ok})) : [];   /* cases à cocher {t, ok} */
@@ -140,24 +140,20 @@ export function couleurLibre(projets){
   const n = c => projets.filter(p => p.couleur === c).length;
   return COULEURS.reduce((meilleure, c) => n(c) < n(meilleure) ? c : meilleure, COULEURS[0]);
 }
-/* Couleurs de la liste de référence : unies pour les 9 principales, rayées pour les autres */
-function couleursReference(){
-  const res = {}, prises = new Set(), unie = c => UNIES_REFERENCE.includes(c);
-  const convient = (c, k) => COULEURS_CAT.includes(k) && rayeeCat(k) !== unie(c) && !prises.has(k);
-  [...UNIES_REFERENCE, ...CATEGORIES_DEFAUT.filter(c => !unie(c))].forEach(c => { const k = COULEURS_CAT.find(k => convient(c, k)); if(k){ res[c] = k; prises.add(k); } });
-  return res;
-}
+/* Couleurs de la liste de référence : une teinte à chacune, dans l'ordre */
+const couleursReference = () => CATEGORIES_DEFAUT.map((nom, i) => ({nom, couleur:COULEURS_CAT[i % COULEURS_CAT.length]}));
 /* Couleur de chaque catégorie : gardée d'une fois sur l'autre ; une catégorie sans couleur prend la moins utilisée
-   (les plus dépensières d'abord). Même résultat à chaque passage. */
+   (les plus dépensières d'abord). Tant qu'il y a assez de teintes, jamais deux catégories de la même couleur : la seconde en
+   reprend une libre, comme celle qui avait une couleur rayée de la v4.9 (« vert-r ») ou le gris. Même résultat à chaque passage. */
 function colorerCategories(categories, ancien, mouvements = []){
   const connues = new Map();
   (Array.isArray(ancien) ? ancien : []).forEach(x => {
     if(!x || typeof x !== 'object' || !COULEURS_CAT.includes(x.couleur)) return;
     const k = cleNom(x.nom); if(k && !connues.has(k)) connues.set(k, x.couleur);
   });
-  const res = new Map(), usage = new Map(COULEURS_CAT.map(c => [c, 0]));
+  const res = new Map(), usage = new Map(COULEURS_CAT.map(c => [c, 0])), distinctes = categories.length <= COULEURS_CAT.length;
   const prendre = (nom, c) => { res.set(nom, c); usage.set(c, usage.get(c) + 1); };
-  categories.forEach(nom => { const c = connues.get(cleNom(nom)); if(c && !res.has(nom)) prendre(nom, c); });
+  categories.forEach(nom => { const c = connues.get(cleNom(nom)); if(c && !res.has(nom) && !(distinctes && usage.get(c))) prendre(nom, c); });
   const total = new Map();
   mouvements.forEach(m => { if(m.type !== 'revenu' && m.categorie) total.set(m.categorie, (total.get(m.categorie) || 0) + (Number(m.montant) || 0)); });
   categories.map((nom, i) => ({nom, i, t:total.get(nom) || 0})).filter(x => !res.has(x.nom))
@@ -220,7 +216,7 @@ export function normaliser(brut){
   d.tags = nettoyerTags(Array.isArray(brut.tags) ? brut.tags.filter(t => typeof t === 'string') : []);
   d.mouvements.forEach(m => { m.categorie = m.categorie ? categorie(m.categorie) : ''; });
   d.couleursCategories = colorerCategories(d.categories, Array.isArray(brut.couleursCategories) && brut.couleursCategories.length ? brut.couleursCategories
-    : Object.entries(couleursReference()).map(([nom, couleur]) => ({nom, couleur})), d.mouvements);
+    : couleursReference(), d.mouvements);
   /* Comptes : ceux qui n'existent que dans les mouvements sont ajoutés, à l'écriture la plus fréquente */
   const vusK = new Map(); d.comptes = [];
   const compte = c => { const k = cleNom(c.nom); if(!k) return; if(!vusK.has(k)){ vusK.set(k, c); d.comptes.push(c); } };

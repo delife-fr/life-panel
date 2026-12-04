@@ -8,7 +8,7 @@ import {normaliserLien} from './donnees.js';
 import {lien} from './adresses.js';
 
 /* Le dossier d'un élément (le « super tag ») : son petit carré de couleur et son nom ; un clic ouvre le dossier */
-export const carreDossier = id => `<i class="carre" style="--c:var(--c-${couleurDossier(id)})" aria-hidden="true"></i>`;
+export const carreDossier = id => `<i class="carre" style="--c:var(--t-${couleurDossier(id)})" aria-hidden="true"></i>`;
 export const puceDossier = id => id && nomDossier(id) ? `<a class="lien-dossier" href="${lien('dossiers', id)}" title="Ouvrir ${esc(cheminDossier(id).join(' › '))}">${carreDossier(id)}${esc(nomDossier(id))}</a>` : '';
 export const puceTags = tags => (tags || []).map(t => `<span class="puce">#${esc(t)}</span>`).join('');
 
