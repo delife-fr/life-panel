@@ -74,10 +74,11 @@ input.coche:checked::after{content:"";width:9px;height:5px;border:2px solid var(
 .tableau tr[data-deplie] td{border-bottom-color:transparent}
 .tableau tr.t-details td{padding-top:0;padding-bottom:12px;font-size:0.8125rem}
 .tableau tr.t-details:hover{background:none}
-.tableau tr.t-details dl{display:grid;grid-template-columns:max-content minmax(0, 1fr);gap:4px 16px;margin:0;padding:8px 12px;border-left:2px solid color-mix(in srgb, var(--section) 45%, transparent);background:color-mix(in srgb, var(--panneau-2) 55%, transparent);border-radius:0 6px 6px 0;max-width:60rem}
+.tableau tr.t-details dl{display:grid;grid-template-columns:fit-content(40%) minmax(0, 1fr);gap:4px 16px;margin:0;padding:8px 12px;border-left:2px solid color-mix(in srgb, var(--section) 45%, transparent);background:color-mix(in srgb, var(--panneau-2) 55%, transparent);border-radius:0 6px 6px 0;max-width:60rem}
 .tableau tr.t-details dt{color:var(--texte-3);font-weight:500}
 .tableau tr.t-details dd{margin:0;color:var(--texte-2);min-width:0}
 .details-texte{white-space:pre-line}
+@media (pointer:coarse){ .details-btn{min-height:24px;min-width:32px;justify-content:center} }   /* au doigt : 24 px au moins */
 .tableau .extrait{display:block;color:var(--texte-3);font-size:0.78125rem;font-weight:400;max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tableau-vide{padding:28px 16px;text-align:center;color:var(--texte-3);border:1px dashed var(--bord);border-radius:var(--r)}
 .tableau-plus{display:flex;justify-content:center}
@@ -102,6 +103,10 @@ input.coche:checked::after{content:"";width:9px;height:5px;border:2px solid var(
   .tableau .t-actions{order:5;flex-basis:100%}
   .tableau .actions-ligne{justify-content:flex-start;flex-wrap:wrap}
   .tableau .extrait{white-space:normal}
+  .tableau tbody tr[data-deplie]{margin-bottom:0;border-bottom:0;border-radius:var(--r) var(--r) 0 0}
+  .tableau tbody tr.t-details{display:block;padding:0 14px 12px;border-top:0;border-radius:0 0 var(--r) var(--r)}
+  .tableau tr.t-details td.t-coche{display:none}
+  .tableau tr.t-details td{padding:0}
 }
 
 /* --- Formulaire des fiches --- */

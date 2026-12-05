@@ -1,7 +1,7 @@
 /* LIFE PANEL v5 · noyau/colonnes.js
    Les colonnes de chaque type d'élément, les mêmes dans tous les tableaux (la section, la page d'un dossier) : tout ce que
-   l'élément a s'y voit (étapes, lien, montant…), y compris ses attributs libres. Une colonne vide partout est cachée par
-   le tableau. colonnes('taches', lignes, {liste:false, sansDossier:true}). */
+   l'élément a s'y voit (étapes, lien, montant…). Une colonne vide partout est cachée par le tableau. Une colonne
+   `detail:true` (la note d'une tâche, les attributs libres) n'en est pas une : le repère après le titre la déplie sous la ligne. colonnes('taches', lignes, {liste:false, sansDossier:true}). */
 import {esc, eur, aujourdhui, dateCourte, jourCourt, majuscule, heureTexte, decaleJour, extrait} from './outils.js';
 import {ico} from './icones.js';
 import {DB} from './donnees.js';
@@ -32,6 +32,7 @@ const COLONNES = {
       html:t => t.date ? `<span class="${estEnRetard(t) ? 'retard' : ''}">${esc(texteDateTache(t))}</span>` : '—'},
     ...(liste ? [{id:'liste', titre:'Liste', valeur:t => nomListe(t.liste), html:t => esc(nomListe(t.liste)) || '—'}] : []),
     dossier, tags, {id:'lien', titre:'Lien', valeur:t => t.lien || '', html:t => lienDocument(t.lien) || '—'},
+    /* la note ne tient pas dans une colonne : elle se déplie sous la ligne, avec les attributs (5/12) */
     {id:'note', titre:'Note', detail:true, html:t => t.note ? `<span class="details-texte">${esc(t.note)}</span>` : ''}],
   evenements:() => [
     {id:'titre', titre:'Rendez-vous', tel:'titre', valeur:e => e.titre, html:e => esc(e.titre) + (e.recurrence && e.recurrence.freq ? ` <span class="faible" title="Se répète">${ico('repeter', 13)}</span>` : '')},
@@ -78,7 +79,7 @@ export const colonnes = (liste, lignes, {sansDossier = false, ...opts} = {}) =>
   [...COLONNES[liste](opts).filter(c => !(sansDossier && c.id === 'dossier')), ...colonnesAttributs(lignes)];
 /* Le texte où la recherche d'un tableau regarde, type par type */
 export const textes = {
-  taches:t => [t.nom, texteDateTache(t), nomListe(t.liste), ...t.etapes.map(e => e.t)], evenements:e => [e.titre, e.lieu, e.note, ...nomsContacts(e.contacts)],
+  taches:t => [t.nom, texteDateTache(t), nomListe(t.liste), ...t.etapes.map(e => e.t), t.note, t.lien], evenements:e => [e.titre, e.lieu, e.note, ...nomsContacts(e.contacts)],
   notes:n => [n.titre, n.contenu], documents:x => [x.titre, x.url, x.note, typeDocument(x)],
   mouvements:m => [m.libelle, m.categorie, m.compte, m.note, String(m.montant).replace('.', ','), dateCourte(m.date)],
   contacts:c => [c.nom, c.telephone, c.autreTelephone, c.email, c.adresse, ...DB.journal.filter(j => j.contacts.includes(c.id)).map(j => j.texte)],

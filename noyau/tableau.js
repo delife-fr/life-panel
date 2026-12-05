@@ -33,7 +33,9 @@
      vide:'Aucune tâche.', texteRecherche:'Chercher dans les tâches', outils:'<button…>',
      pliable:'Mouvements'                   un titre avec une flèche pour plier ou déplier tout le tableau (gardé sur cet appareil)
    })
-   colonnesAttributs(lignes) : une colonne par attribut libre trouvé (un attribut devient ainsi une colonne). */
+   Une colonne {detail:true} (la note d'une tâche, un attribut libre) ne s'affiche pas en colonne : un repère après le titre
+   d'une ligne qui en a de remplies les déplie sous la ligne (5/12 : une colonne par attribut en faisait trop).
+   colonnesAttributs(lignes) : un détail par attribut libre trouvé. */
 import {$, esc, correspond, cleNom, propreNom, hachage} from './outils.js';
 import {ico} from './icones.js';
 import {ACTIONS} from './modules.js';
@@ -71,13 +73,13 @@ export function choixTableau(id){
 }
 export function viderChoix(id){ const s = etat(id); s.choix.clear(); s.ancre = null; }
 
-/* Une colonne par attribut libre (nom tapé dans une fiche), dans l'ordre alphabétique */
+/* Un détail par attribut libre (nom tapé dans une fiche), dans l'ordre alphabétique */
 export function colonnesAttributs(lignes){
   const noms = new Map();
   lignes.forEach(x => (x.attributs || []).forEach(a => { const k = cleNom(a.nom); if(k && !noms.has(k)) noms.set(k, propreNom(a.nom)); }));
   return [...noms.entries()].sort((a, b) => a[1].localeCompare(b[1], 'fr', {sensitivity:'base'})).map(([k, nom]) => {
     const v = x => { const a = (x.attributs || []).find(y => cleNom(y.nom) === k); return a ? propreNom(a.valeur) : ''; };
-    return {id:'attr' + hachage(k), titre:nom, detail:true, html:x => lienValeur(v(x)) || esc(v(x)), valeur:v};   /* une adresse web ou un e-mail : un lien */
+    return {id:'attr' + hachage(k), titre:nom, detail:true, html:x => lienValeur(v(x)) || esc(v(x))};   /* une adresse web ou un e-mail : un lien */
   });
 }
 
@@ -172,7 +174,9 @@ document.addEventListener('click', e => {
     const r = reglage(cfg), col = tri.dataset.col, sens = r.tri === col ? -r.sens : 1;
     changerPref('tableau.' + id, {...(pref('tableau.' + id, null) || {}), tri:col, sens}); redessiner(id); return; }
   const det = e.target.closest('[data-tableau-details]');
-  if(det){ const s = etat(det.dataset.tableauDetails), k = det.dataset.id; s.ouverts.has(k) ? s.ouverts.delete(k) : s.ouverts.add(k); redessiner(det.dataset.tableauDetails); return; }
+  if(det){ const id = det.dataset.tableauDetails, s = etat(id), k = det.dataset.id; s.ouverts.has(k) ? s.ouverts.delete(k) : s.ouverts.add(k); redessiner(id);
+    /* le tableau est redessiné : le clavier revient sur le repère de la même ligne */
+    const b = document.querySelector(`[data-tableau-details="${CSS.escape(id)}"][data-id="${CSS.escape(k)}"]`); if(b) b.focus({preventScroll:true}); return; }
   const plus = e.target.closest('[data-tableau-plus]');
   if(plus){ const s = etat(plus.dataset.tableauPlus); s.n += PAQUET; redessiner(plus.dataset.tableauPlus); return; }
   const plier = e.target.closest('[data-tableau-plier]');
