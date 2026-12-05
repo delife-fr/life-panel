@@ -66,6 +66,18 @@ input.coche:checked::after{content:"";width:9px;height:5px;border:2px solid var(
 .tableau .col-titre,.tableau .t-titre{font-weight:500;color:var(--texte)}
 .tableau .t-sous,.tableau .t-droite{color:var(--texte-2)}
 .tableau tr.fait .t-titre{color:var(--texte-3);text-decoration:line-through}
+/* Le repère des détails (note, attributs) après le titre, et la ligne qu'il déplie dessous */
+.details-btn{display:inline-flex;align-items:center;gap:1px;margin-left:4px;padding:1px 4px 1px 5px;border-radius:6px;color:var(--texte-3);background:var(--panneau-2);vertical-align:-2px;cursor:pointer}
+.details-btn:hover,.details-btn.ouvert{color:color-mix(in srgb, var(--section) var(--part-section), var(--texte));background:color-mix(in srgb, var(--section) 14%, var(--panneau-2))}
+.details-btn svg:last-of-type{transition:transform .15s}
+.details-btn:not(.ouvert) svg:last-of-type{transform:rotate(-90deg)}
+.tableau tr[data-deplie] td{border-bottom-color:transparent}
+.tableau tr.t-details td{padding-top:0;padding-bottom:12px;font-size:0.8125rem}
+.tableau tr.t-details:hover{background:none}
+.tableau tr.t-details dl{display:grid;grid-template-columns:max-content minmax(0, 1fr);gap:4px 16px;margin:0;padding:8px 12px;border-left:2px solid color-mix(in srgb, var(--section) 45%, transparent);background:color-mix(in srgb, var(--panneau-2) 55%, transparent);border-radius:0 6px 6px 0;max-width:60rem}
+.tableau tr.t-details dt{color:var(--texte-3);font-weight:500}
+.tableau tr.t-details dd{margin:0;color:var(--texte-2);min-width:0}
+.details-texte{white-space:pre-line}
 .tableau .extrait{display:block;color:var(--texte-3);font-size:0.78125rem;font-weight:400;max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tableau-vide{padding:28px 16px;text-align:center;color:var(--texte-3);border:1px dashed var(--bord);border-radius:var(--r)}
 .tableau-plus{display:flex;justify-content:center}

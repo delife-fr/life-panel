@@ -31,7 +31,8 @@ const COLONNES = {
     {id:'date', titre:'Date', tel:'droite', garder:true, valeur:t => t.date ? t.date + ' ' + (t.heure || '99:99') : '',
       html:t => t.date ? `<span class="${estEnRetard(t) ? 'retard' : ''}">${esc(texteDateTache(t))}</span>` : '—'},
     ...(liste ? [{id:'liste', titre:'Liste', valeur:t => nomListe(t.liste), html:t => esc(nomListe(t.liste)) || '—'}] : []),
-    dossier, tags],
+    dossier, tags, {id:'lien', titre:'Lien', valeur:t => t.lien || '', html:t => lienDocument(t.lien) || '—'},
+    {id:'note', titre:'Note', detail:true, html:t => t.note ? `<span class="details-texte">${esc(t.note)}</span>` : ''}],
   evenements:() => [
     {id:'titre', titre:'Rendez-vous', tel:'titre', valeur:e => e.titre, html:e => esc(e.titre) + (e.recurrence && e.recurrence.freq ? ` <span class="faible" title="Se répète">${ico('repeter', 13)}</span>` : '')},
     {id:'date', titre:'Date', tel:'droite', garder:true, valeur:e => e.date + ' ' + (e.heure || ''), html:e => quand(e.date)},

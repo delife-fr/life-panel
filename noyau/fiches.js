@@ -18,7 +18,7 @@ const COMMUNS = [{c:'projet', t:'Dossier', k:'dossier'}, {c:'tags', t:'Tags', k:
 export const TYPES_ELEMENT = {
   inbox:{nom:'Idée', une:'une idée', champs:[{c:'text', t:'Idée', k:'zone', lignes:3}]},   /* une idée ne va nulle part : elle devient autre chose */
   taches:{nom:'Tâche', une:'une tâche', champs:[{c:'nom', t:'Tâche', k:'texte'}, {c:'fait', t:'Faite', k:'case'}, {c:'date', t:'Date', k:'date', demi:true}, {c:'heure', t:'Heure', k:'heure', demi:true},
-    {c:'liste', t:'Liste', k:'liste'}, {c:'etapes', t:'Étapes', k:'cases'}, ...COMMUNS]},
+    {c:'liste', t:'Liste', k:'liste'}, {c:'lien', t:'Lien (page web)', k:'url'}, {c:'etapes', t:'Étapes', k:'cases'}, {c:'note', t:'Note', k:'zone', lignes:3}, ...COMMUNS]},
   evenements:{nom:'Rendez-vous', une:'un rendez-vous', champs:[{c:'titre', t:'Titre', k:'texte'}, {c:'date', t:'Date', k:'date', demi:true}, {c:'heure', t:'Début', k:'heure', quart:true}, {c:'fin', t:'Fin', k:'heure', quart:true},
     {c:'freq', t:'Répétition', k:'choix', options:[['', 'Aucune'], ['semaine', 'Chaque semaine'], ['mois', 'Chaque mois'], ['an', 'Chaque année']], demi:true, lit:x => (x.recurrence || {}).freq || ''},
     {c:'jusqua', t:'Jusqu’au (si répété)', k:'date', demi:true, lit:x => (x.recurrence || {}).jusqua || ''},

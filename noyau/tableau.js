@@ -43,7 +43,9 @@ import {lienValeur} from './affichage.js';
 const PAQUET = 50;
 const CONFIGS = new Map();   /* le dernier tableau affiché sous ce nom */
 const ETATS = new Map();     /* recherche et nombre de lignes montrées, le temps de la visite */
-const etat = id => { if(!ETATS.has(id)) ETATS.set(id, {q:'', n:PAQUET, choix:new Set(), ancre:null}); return ETATS.get(id); };
+const etat = id => { if(!ETATS.has(id)) ETATS.set(id, {q:'', n:PAQUET, choix:new Set(), ancre:null, ouverts:new Set()}); return ETATS.get(id); };
+/* Ce qui ne tient pas dans une colonne (la note d'une tâche, les attributs libres) : [titre, html] des détails remplis */
+const detailsDe = (cfg, x) => (cfg.details || []).map(c => [c.titre, c.html(x) ?? '']).filter(([, h]) => h !== '' && h !== '—');
 const reglage = cfg => { const r = pref('tableau.' + cfg.id, null) || {}; return {tri:r.tri || (cfg.tri || {}).col || '', sens:r.sens || (cfg.tri || {}).sens || 1, plie:!!r.plie}; };
 /* Les colonnes qui ont quelque chose à montrer sur au moins une ligne (calculé une fois par affichage du tableau) */
 const pleine = (c, lignes) => c.garder || lignes.some(x => { const h = c.html(x); return h !== '' && h !== '—' && h !== null && h !== undefined; });
@@ -75,13 +77,14 @@ export function colonnesAttributs(lignes){
   lignes.forEach(x => (x.attributs || []).forEach(a => { const k = cleNom(a.nom); if(k && !noms.has(k)) noms.set(k, propreNom(a.nom)); }));
   return [...noms.entries()].sort((a, b) => a[1].localeCompare(b[1], 'fr', {sensitivity:'base'})).map(([k, nom]) => {
     const v = x => { const a = (x.attributs || []).find(y => cleNom(y.nom) === k); return a ? propreNom(a.valeur) : ''; };
-    return {id:'attr' + hachage(k), titre:nom, html:x => lienValeur(v(x)) || esc(v(x)) || '—', valeur:v};   /* une adresse web ou un e-mail : un lien */
+    return {id:'attr' + hachage(k), titre:nom, detail:true, html:x => lienValeur(v(x)) || esc(v(x)), valeur:v};   /* une adresse web ou un e-mail : un lien */
   });
 }
 
 export function tableau(cfg){
   const toutes = cfg.toutes ? [...new Set([...cfg.toutes, ...cfg.lignes])] : cfg.lignes;
-  cfg.visibles = cfg.colonnes.filter(c => pleine(c, toutes));
+  cfg.visibles = cfg.colonnes.filter(c => !c.detail && pleine(c, toutes));
+  cfg.details = cfg.colonnes.filter(c => c.detail);
   CONFIGS.set(cfg.id, cfg);
   const e = etat(cfg.id), c = corps(cfg);
   const champ = cfg.recherche && !cfg.rechercheDe;
@@ -121,11 +124,15 @@ function corps(cfg){
     return `<th class="col-${esc(c.id)}${c.num ? ' num' : ''}" ${c.valeur ? `aria-sort="${sens}"` : ''}>${c.valeur
       ? `<button type="button" data-tableau-tri="${esc(cfg.id)}" data-col="${esc(c.id)}">${esc(c.titre)}${actif ? ico(r.sens > 0 ? 'haut' : 'bas', 13, 2) : ''}</button>`
       : c.titre ? esc(c.titre) : `<span class="sr">${esc(c.sr || 'Actions')}</span>`}</th>`; };   /* une colonne sans titre (boutons) : nommée quand même */
-  const td = (c, x) => { const h = c.html(x) ?? ''; const vide = h === '' || h === '—';
-    return `<td class="col-${esc(c.id)}${c.num ? ' num' : ''} t-${c.tel || 'sous'}${vide ? ' t-vide' : ''}" data-label="${esc(c.titre)}">${h}</td>`; };
-  const ligne = x => { const depot = typeof cfg.depot === 'function' ? cfg.depot(x) : cfg.depot, id = esc(cfg.cle(x)), choisie = choisies.has(String(cfg.cle(x))), cl = [cfg.classe ? cfg.classe(x) || '' : '', choisie ? 'choisie' : ''].filter(Boolean).join(' ');
+  const titre = cols.find(c => c.tel === 'titre') || cols[0];
+  /* Le repère des détails, juste après le titre : il les déplie sous la ligne */
+  const repere = (x, ouvert) => `<button type="button" class="details-btn${ouvert ? ' ouvert' : ''}" data-tableau-details="${esc(cfg.id)}" data-id="${esc(cfg.cle(x))}" aria-expanded="${ouvert}" title="${ouvert ? 'Replier' : 'Voir la note et les attributs'}">${ico('liste', 13)}${ico('bas', 12, 2)}<span class="sr">Détails</span></button>`;
+  const td = (c, x, det, ouvert) => { const h = c.html(x) ?? ''; const vide = h === '' || h === '—';
+    return `<td class="col-${esc(c.id)}${c.num ? ' num' : ''} t-${c.tel || 'sous'}${vide ? ' t-vide' : ''}" data-label="${esc(c.titre)}">${h}${c === titre && det.length ? ' ' + repere(x, ouvert) : ''}</td>`; };
+  const plie = (x, det) => `<tr class="t-details" data-details-de="${esc(cfg.cle(x))}">${cfg.coche ? '<td class="t-coche"></td>' : ''}<td colspan="${cols.length + 1}"><dl>${det.map(([t, h]) => `<dt>${esc(t)}</dt><dd>${h}</dd>`).join('')}</dl></td></tr>`;
+  const ligne = x => { const det = detailsDe(cfg, x), ouvert = det.length > 0 && e.ouverts.has(String(cfg.cle(x))), depot = typeof cfg.depot === 'function' ? cfg.depot(x) : cfg.depot, id = esc(cfg.cle(x)), choisie = choisies.has(String(cfg.cle(x))), cl = [cfg.classe ? cfg.classe(x) || '' : '', choisie ? 'choisie' : ''].filter(Boolean).join(' ');
     const coche = cfg.coche ? `<td class="t-coche"><input type="checkbox" class="coche" data-action="${esc(cfg.coche.action)}" data-id="${id}"${cfg.coche.etat(x) ? ' checked' : ''} aria-label="${esc(cfg.coche.titre || 'Cocher')}"></td>` : '';
-    return `<tr data-tableau-ligne="${esc(cfg.id)}" data-id="${id}"${cfg.ouvrir ? ' tabindex="0"' : ''}${cfg.glisser ? ` data-glisser="${esc(cfg.glisser)}"` : ''}${depot ? ` data-depot="${esc(depot)}"` : ''}${cl ? ` class="${esc(cl)}"` : ''}${cfg.selection ? ` aria-selected="${choisie}"` : ''}>${coche}${cols.map(c => td(c, x)).join('')}<td class="t-saut" aria-hidden="true"></td></tr>`; };
+    return `<tr data-tableau-ligne="${esc(cfg.id)}" data-id="${id}"${cfg.ouvrir ? ' tabindex="0"' : ''}${cfg.glisser ? ` data-glisser="${esc(cfg.glisser)}"` : ''}${depot ? ` data-depot="${esc(depot)}"` : ''}${cl ? ` class="${esc(cl)}"` : ''}${cfg.selection ? ` aria-selected="${choisie}"` : ''}${ouvert ? ' data-deplie' : ''}>${coche}${cols.map(c => td(c, x, det, ouvert)).join('')}<td class="t-saut" aria-hidden="true"></td></tr>${ouvert ? plie(x, det) : ''}`; };
   return {compte, n:l.length, html:`<div class="defile-tableau"><table><thead><tr>${cfg.coche ? `<th class="t-coche"><span class="sr">${esc(cfg.coche.titre || 'Cocher')}</span></th>` : ''}${cols.map(th).join('')}</tr></thead>
     <tbody>${montrees.map(ligne).join('')}</tbody></table></div>
     ${l.length > montrees.length ? `<div class="tableau-plus"><button type="button" class="btn" data-tableau-plus="${esc(cfg.id)}">Voir ${Math.min(PAQUET, l.length - montrees.length)} de plus</button></div>` : ''}
@@ -164,6 +171,8 @@ document.addEventListener('click', e => {
   if(tri){ const id = tri.dataset.tableauTri, cfg = CONFIGS.get(id); if(!cfg) return;
     const r = reglage(cfg), col = tri.dataset.col, sens = r.tri === col ? -r.sens : 1;
     changerPref('tableau.' + id, {...(pref('tableau.' + id, null) || {}), tri:col, sens}); redessiner(id); return; }
+  const det = e.target.closest('[data-tableau-details]');
+  if(det){ const s = etat(det.dataset.tableauDetails), k = det.dataset.id; s.ouverts.has(k) ? s.ouverts.delete(k) : s.ouverts.add(k); redessiner(det.dataset.tableauDetails); return; }
   const plus = e.target.closest('[data-tableau-plus]');
   if(plus){ const s = etat(plus.dataset.tableauPlus); s.n += PAQUET; redessiner(plus.dataset.tableauPlus); return; }
   const plier = e.target.closest('[data-tableau-plier]');
