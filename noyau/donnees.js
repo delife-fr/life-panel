@@ -133,7 +133,17 @@ Object.keys(FORMES).forEach(k => { const forme = FORMES[k]; FORMES[k] = x => { c
   if((k === 'inbox' || k === 'mouvements') && 'tags' in r) r.tags = nettoyerTags(r.tags);
   if(k === 'inbox' && 'projet' in r) r.projet = r.projet || null;
   if(k === 'projets' && 'chemin' in r) r.chemin = (Array.isArray(r.chemin) ? r.chemin : txt(r.chemin).split(/[›\/]/)).map(propreNom).filter(Boolean);   /* v5 : où le dossier est rangé */
+  if(k === 'taches') lienEtNote(r);
   return r; }; });
+/* 5/12 : le lien et la note d'une tâche sont de vrais champs ; avant, Alexis les tapait en attributs « Lien » et « Note ».
+   Un tel attribut passe dans le champ encore vide (une fois : il n'est plus dans les attributs). Vérifiés s'ils existent. */
+function lienEtNote(r){
+  ['lien', 'note'].forEach(c => {
+    const i = (r.attributs || []).findIndex(a => cleNom(a.nom) === c && a.valeur);
+    if(i >= 0 && !txt(r[c]).trim()){ r[c] = r.attributs[i].valeur; r.attributs = r.attributs.filter((_, j) => j !== i); if(!r.attributs.length) delete r.attributs; }
+    if(c in r) r[c] = c === 'lien' ? txt(r[c]).trim() : txt(r[c]);
+  });
+}
 
 /* Couleur la moins utilisée par les projets, dans l'ordre fixe de la palette */
 export function couleurLibre(projets){

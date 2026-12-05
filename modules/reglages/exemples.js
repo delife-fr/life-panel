@@ -22,6 +22,8 @@ export function exemples(){
     ['Acheter des ampoules', '', '', null, []], ['Envoyer la feuille de soins', d(-5), '', 'ex-sante', ['admin']]
   ].map(([nom, date, heure, projet, tags], i) => ({id:id('t', i), nom, date, heure, projet, tags, fait:i === 7, faitLe:i === 7 ? t(-1) : '', modif:t(-1),
     etapes:i === 4 ? [{t:'Comparer 3 hôtels', ok:true}, {t:'Payer l’acompte', ok:false}] : []}));
+  Object.assign(taches[2], {lien:'https://www.example.fr/qcm-meteo'});   /* lien, note et attributs : le repère des détails (5/12) */
+  Object.assign(taches[3], {note:'Prendre rendez-vous trois semaines avant : le centre est souvent complet.', attributs:[{nom:'Centre', valeur:'Centre médical, Toulouse'}]});
   ['Lait', 'Pain', 'Œufs', 'Café'].forEach((nom, i) => taches.push({id:id('c', i), nom, liste:'ex-courses', fait:i === 3, faitLe:i === 3 ? t(0) : '', modif:t(0)}));
   const evenements = [
     ['Dentiste', d(2), '14:30', '15:00', 'Cabinet Dr Martin, 12 rue des Lilas', 'ex-sante', null], ['Cours théorique ATPL', d(1), '09:00', '12:00', 'Aéroclub', 'ex-atpl', {freq:'semaine'}],

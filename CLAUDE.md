@@ -79,7 +79,7 @@ page reste sur « Chargement… ».
 - **Tags** : la fenêtre Tags s'ouvre en haut à droite (étiquette) ou par la touche T, pas dans Réglages. Supprimer un tag
   le retire des éléments, les éléments restent.
 - **Toutes les colonnes partout** : `noyau/colonnes.js` donne les colonnes de chaque type, les mêmes dans la section et dans
-  la page d'un dossier (étapes, lien, montant, attributs…). Le dossier d'un élément = **un petit carré de couleur et son
+  la page d'un dossier (étapes, lien, montant…). Le dossier d'un élément = **un petit carré de couleur et son
   nom**, partout (pas de pastille autour) ; dans une fiche, le dossier se choisit dans une liste déroulante avec ces carrés,
   les dossiers par ordre alphabétique, **sans leur chemin** (il prenait trop de place). Les compteurs du sous-menu d'un
   dossier sont dans une petite pastille ronde.
@@ -91,13 +91,14 @@ page reste sur « Chargement… ».
   `placerListe` : sous le champ, ou au-dessus quand la place manque, jamais coupée par une fiche, au moins aussi large
   que le champ. Clavier comme la liste du navigateur (↓, Début, Fin, premières lettres d'un nom, Entrée, Échap).
 - **Liens cliquables** (2/12, à la demande) : un lieu ou une adresse (rendez-vous, contact : `lien:'carte'` d'un champ de
-  TYPES_ELEMENT) ouvre Google Maps ; un lien (rendez-vous, document : `drive:…` ouvre la recherche du Drive), un téléphone,
-  un e-mail s'ouvrent aussi. Dans une fiche, un tel champ rempli se montre en lien bleu ; le crayon, un clic à côté du lien
+  TYPES_ELEMENT) ouvre Google Maps ; un lien (rendez-vous, tâche, document : `drive:…` ouvre la recherche du Drive), un
+  téléphone, un e-mail s'ouvrent aussi. Dans une fiche, un tel champ rempli se montre en lien bleu ; le crayon, un clic à côté du lien
   ou sur son libellé le rouvre pour l'écrire, et il redevient un lien quand on le quitte (`champLien`, fiches.js). Dans
   les tableaux de rendez-vous, Calendrier › Agenda et Aujourd'hui, le lieu est un lien Google Maps (`lienCarte`,
   affichage.js), et le lien d'un rendez-vous (la visio) aussi : colonne « Lien », à côté du lieu dans Aujourd'hui ;
   téléphone, e-mail et lien d'un document l'étaient déjà dans les tableaux. La valeur d'un **attribut libre** qui est une
-  adresse web ou un e-mail est un lien, dans la fiche (champ « auto ») comme dans sa colonne (`genreValeur`, `lienValeur`).
+  adresse web ou un e-mail est un lien, dans la fiche (champ « auto ») comme dans la ligne dépliée (`genreValeur`,
+  `lienValeur`).
 - **Cases à cocher carrées** (comme le prototype). **Aide « ? »** en haut à droite (modules/aide) : raccourcis et gestes,
   à tenir à jour quand un geste arrive. **Tags d'une fiche** (et, depuis le 26/11, **Personnes** d'un rendez-vous) :
   après chaque virgule, les tags existants (ou les contacts) sont proposés pendant la frappe, sans tenir compte des accents
@@ -220,8 +221,11 @@ page reste sur « Chargement… ».
 - **Journal** (Carnet) : une ou deux phrases datées ; « @ » ouvre la liste des contacts pendant la frappe, « # » les tags,
   partout où l'on écrit une entrée (Carnet, page d'un dossier, fiche : noyau/mentions.js, `champAjout(…, {mentions:true})`).
   Pas de champ « Personnes » dans la fiche (24/11) : les personnes d'une entrée sont celles citées avec « @ » dans le texte.
-- **Attributs libres** sur tout élément : un nom et une valeur inventés, dans la fiche ; un attribut utilisé apparaît aussi
-  comme colonne du tableau.
+- **Attributs libres** sur tout élément : un nom et une valeur inventés, dans la fiche. **Pas de colonne** (5/12, à la
+  demande : une colonne par attribut en faisait trop) : un **repère après le titre** (pastille grise, icône liste et flèche,
+  `details-btn`) déplie sous la ligne les attributs et, pour une tâche, sa note ; un nouveau clic replie, retenu le temps
+  de la visite. Ce sont les colonnes `detail:true` de colonnes.js (le tableau les met dans la ligne dépliée, jamais en
+  colonne ; ni tri ni titre). La recherche des tableaux et la grande recherche les trouvent toujours.
 - **Des tableaux partout** (tâches, dépenses, notes, journal, documents, contacts, dossiers, agenda, tags, corbeille,
   recherche) : un seul composant de tableau dans le noyau, avec sa recherche (même syntaxe que la grande barre : `#tag`…),
   ses colonnes triables, un affichage par paquets de 50 ; sur téléphone, une carte par ligne (tant pis si c'est chargé).
@@ -233,6 +237,10 @@ page reste sur « Chargement… ».
   ni notation, **sans sous-menu** : toutes les tâches, celles des listes comprises (colonne Liste triable) ; une tâche
   faite reste barrée en bas. Les listes en puces au-dessus : un clic filtre (`#/taches?liste=ID`, l'adresse de la v4.9),
   « Nouvelle liste… » en une ligne ; chaque puce reçoit les tâches glissées. Étapes dans la fiche (« 1/3 » dans le tableau).
+  **Lien et Note** (5/12, à la demande) : deux vrais champs de la fiche (le lien montré en lien, comme celui d'un
+  rendez-vous). Le lien a sa colonne « Lien » (un clic l'ouvre) ; la note se déplie sous la ligne (repère des attributs).
+  Avant, l'utilisateur les tapait en attributs « Lien » et « Note » : à la lecture, un tel attribut passe dans le champ
+  encore vide (lienEtNote, donnees.js ; fait sur les vraies données le 5/12 : deux tâches).
 - **Sélection sur PC** (composant tableau, `selection`) : Ctrl + clic, Maj + clic, Échap ; une barre flottante en bas
   propose les actions ; glisser une ligne choisie emporte toute la sélection.
 - **Fiches au centre** : une grande tuile au milieu de l'écran, le site en arrière-plan (comme la modale de la v4.9) ;
@@ -265,7 +273,7 @@ noyau/
   modules.js          le registre des sections (format d'un module décrit en tête du fichier)
   interface.js        coquille, rendre(), sous-menu, couleur de section, fiche au centre (ouvrirFiche), confirmer(), toast(),
                       champAjout() (ligne « ajouter vite »), thème, clics, clavier
-  tableau.js          le tableau commun (recherche, tri, colonnes vides cachées, attributs en colonnes, paquets de 50,
+  tableau.js          le tableau commun (recherche, tri, colonnes vides cachées, détails dépliés sous la ligne, paquets de 50,
                       sélection Ctrl + clic, cartes sur téléphone ; un tableau qui se plie, une recherche partagée entre
                       deux tableaux avec rechercheDe, un dépôt sur certaines lignes seulement avec depot:x => …)
   affichage.js        dossier (carré de couleur + nom), tags, lien de document (Drive compris), téléphone, e-mail, lieu
@@ -331,7 +339,7 @@ Les modules ne s'importent **jamais** entre eux : ils passent par le noyau. Une 
 - Le robot (`life-panel-donnees/notifications/rappels.js`) lit `donnees.json` : toute nouvelle forme d'événement ou de tâche
   qui doit déclencher un rappel doit y être ajoutée aussi.
 - La **compétence Claude « life-panel »** (SKILL.md + ajout.py, gardée sur le compte Claude de l'utilisateur, dans aucun
-  dépôt ; mise à jour pour la v5 le 26/11) écrit aussi `donnees.json` : ce que l'utilisateur dicte sur son téléphone
+  dépôt ; mise à jour pour la v5 le 26/11, lien et note d'une tâche le 5/12) écrit aussi `donnees.json` : ce que l'utilisateur dicte sur son téléphone
   (journal avec @, dépenses, tâches, rendez-vous, notes, documents, contacts, idées, dossiers), avec les formes de
   `FORMES`. Elle refuse d'écrire une VERSION plus récente que la sienne (`VERSION_MAX = 24`) : une nouvelle VERSION ou
   une nouvelle forme d'élément → lui faire suivre (nouveau zip, que l'utilisateur recharge dans l'appli Claude).
