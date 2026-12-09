@@ -338,15 +338,28 @@ Les modules ne s'importent **jamais** entre eux : ils passent par le noyau. Une 
 - Raccourcis Android du manifeste : `?action=inbox` et `?action=depense` (app.js, ouvertureDepuisAndroid).
 - Le robot (`life-panel-donnees/notifications/rappels.js`) lit `donnees.json` : toute nouvelle forme d'événement ou de tâche
   qui doit déclencher un rappel doit y être ajoutée aussi.
-- La **compétence Claude « life-panel »** (SKILL.md + ajout.py, gardée sur le compte Claude de l'utilisateur, dans aucun
-  dépôt ; mise à jour pour la v5 le 26/11, lien et note d'une tâche le 5/12) écrit aussi `donnees.json` : ce que l'utilisateur dicte sur son téléphone
+- La **compétence Claude « life-panel »** (SKILL.md + ajout.py ; mise à jour pour la v5 le 26/11 ; **depuis le 9/12, sa
+  source est dans le dépôt privé, `competence/life-panel/`** : avant, elle n'était que sur le compte Claude de
+  l'utilisateur, et le lien et la note d'une tâche, écrits le 5/12, n'y avaient jamais été chargés : refaits le 9/12)
+  écrit aussi `donnees.json` : ce que l'utilisateur dicte sur son téléphone
   (journal avec @, dépenses, tâches, rendez-vous, notes, documents, contacts, idées, dossiers), avec les formes de
   `FORMES`. Elle refuse d'écrire une VERSION plus récente que la sienne (`VERSION_MAX = 24`) : une nouvelle VERSION ou
-  une nouvelle forme d'élément → lui faire suivre (nouveau zip, que l'utilisateur recharge dans l'appli Claude).
-  **Depuis le 4/12** (plutôt qu'un serveur MCP, jugé inutile), elle met aussi à jour ce qui existe, d'après un récit de
+  une nouvelle forme d'élément → lui faire suivre dans `competence/life-panel/ajout.py`, puis un nouveau zip, fait sur
+  le PC par « Fabriquer la competence.bat » (dossier du MCP : le zip emporte la clé de la compétence, il ne se fait que
+  là), que l'utilisateur recharge dans l'appli Claude.
+  **Depuis le 4/12**, elle met aussi à jour ce qui existe, d'après un récit de
   la journée : `--chercher MOT…` (une ligne par élément trouvé, avec son id), `{"modifier": ID, champs…}` (mêmes champs
   qu'à l'ajout, plus `fait`, `sauter` d'un rendez-vous qui se répète, `ferme` d'un dossier), `{"supprimer": ID}` (la
   corbeille, comme l'appli), « annule » par la ligne `ANNULER {…}` de chaque écriture. **Demande de l'utilisateur** (il
   dicte à l'oral sur l'appli Claude Android) : rien de ce qui existe ne change sans son accord ; `--apercu` d'abord,
   montré ligne par ligne, très court (✓ faite, ✎ avant → après, ✗ supprimée, + ajout), puis « OK ? ». Un changement de
   `FORMES` (champ d'une tâche, d'un rendez-vous…) touche aussi `modifier_element` du script.
+- Le **serveur MCP LIFE PANEL** (9/12, dépôt privé, `mcp/`, pour Claude Desktop sur le PC ; le 4/12, un MCP avait été
+  jugé inutile, mais la compétence ne fait que ranger : elle ne répond ni aux questions sur les données, ni aux bilans)
+  lit `donnees.json` sur GitHub et y écrit avec le **même `ajout.py`** que la compétence : un aperçu, puis un jeton (rien
+  n'est écrit si l'aperçu a changé entre-temps), synchro « Claude Desktop », commits « MCP · … ». Ses calculs
+  (`mcp/vues.py`) reprennent ceux de l'appli : comptes pointés (`dansStats`), catégorie proposée (`INDICES`, l'habitude),
+  répétitions (`occurrences`), anniversaires, échéances des documents. **Un changement de ces calculs ou de `FORMES` →
+  le suivre dans `vues.py` ou `ajout.py`**, puis `node tests/lancer.js mcp` (dépôt privé : `calculs.js` compare au code de
+  l'appli, sur les vraies données), puis « Mettre a jour.bat » sur le PC (et le zip de la compétence si `ajout.py` a
+  changé).
