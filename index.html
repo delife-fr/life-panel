@@ -6,8 +6,9 @@
 <!-- La taille du texte choisie dans le téléphone s'applique (les tailles sont en rem) -->
 <meta name="text-scale" content="scale">
 <!-- Sécurité : seuls les fichiers de ce site peuvent s'exécuter (aucun script en ligne, aucun autre site) ; la page ne peut se
-     connecter qu'à elle-même, à l'API GitHub (synchro) et à l'API Google Drive (Documents). Plus d'empreinte à recalculer. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://www.googleapis.com; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+     connecter qu'à elle-même, à l'API GitHub (synchro), à l'API Google Drive (Documents) et à Open-Meteo (Météo : prévisions,
+     recherche d'une ville). Plus d'empreinte à recalculer. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://www.googleapis.com https://api.open-meteo.com https://geocoding-api.open-meteo.com; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Life Panel</title>
 <meta name="theme-color" content="#111A1E">
 <meta name="color-scheme" content="dark light">
@@ -48,12 +49,14 @@
 <link rel="modulepreload" href="noyau/colonnes.js">
 <link rel="modulepreload" href="noyau/fichiers.js">
 <link rel="modulepreload" href="noyau/markdown.js">
+<link rel="modulepreload" href="noyau/meteo.js">
 <link rel="modulepreload" href="modules/aujourdhui/module.js">
 <link rel="modulepreload" href="modules/idees/module.js">
 <link rel="modulepreload" href="modules/calendrier/module.js">
 <link rel="modulepreload" href="modules/taches/module.js">
 <link rel="modulepreload" href="modules/dossiers/module.js">
 <link rel="modulepreload" href="modules/finance/module.js">
+<link rel="modulepreload" href="modules/meteo/module.js">
 <link rel="modulepreload" href="modules/carnet/module.js">
 <link rel="modulepreload" href="modules/contacts/module.js">
 <link rel="modulepreload" href="modules/reglages/module.js">
@@ -70,6 +73,7 @@
 <link rel="preload" href="modules/dossiers/dossiers.css" as="style">
 <link rel="preload" href="modules/finance/finance.css" as="style">
 <link rel="preload" href="modules/idees/idees.css" as="style">
+<link rel="preload" href="modules/meteo/meteo.css" as="style">
 <link rel="preload" href="modules/recherche/recherche.css" as="style">
 <link rel="preload" href="modules/reglages/reglages.css" as="style">
 <link rel="preload" href="modules/taches/taches.css" as="style">

@@ -47,6 +47,7 @@ page reste sur « Chargement… ».
 | Tâches | `taches` | vert | onglet | — (toutes les tâches ; les listes en puces qui filtrent) |
 | Dossiers (les « projets » des données) | `dossiers` | orange | Plus | Ouverts · Fermés ; dans un dossier : ‹ Dossiers · Tâches · Rendez-vous · Notes · Documents · Dépenses · Contacts · Journal |
 | Finance | `finance` | herbe | onglet | Mois · Année · Mouvements · À catégoriser · Comptes · Catégories |
+| Météo (21/12) | `meteo` | cyan | Plus | Heure par heure · Jour par jour |
 | Carnet | `carnet` | rose | Plus | Notes · Journal · Documents |
 | Contacts | `contacts` | prune | Plus | — (filtres de la v4.8 en boutons au-dessus du tableau) |
 | Réglages (icône en haut à droite) | `reglages` | gris | Plus (+ icône en haut) | Données · Corbeille |
@@ -166,6 +167,18 @@ page reste sur « Chargement… ».
   même couleur** (tant qu'il y en a 23 au plus) : à la lecture, une couleur rayée de la v4.9, le gris (« À catégoriser ») ou
   un doublon devient une teinte libre (colorerCategories) ; dans la fiche d'une catégorie, choisir une couleur déjà prise
   échange les deux, et le survol d'une pastille dit à quelle catégorie elle est.
+- **Météo** (21/12, à la demande ; maquette A choisie sur le canevas « Maquettes météo LIFE PANEL »,
+  https://claude.ai/artifact/RvV3PmkLWMVMxSjHLvwgah) : prévisions d'**Open-Meteo** (gratuit, sans clé ; modèles de
+  Météo-France pour la France), demandées depuis le navigateur (CSP : `api.open-meteo.com`, `geocoding-api.open-meteo.com`).
+  L'essentiel seulement : pas de radar, pas d'indices rhume ou grippe, 15 jours au plus. **Heure par heure** : les 24
+  prochaines heures en liste, une colonne par jour, le lever et le coucher du soleil à leur place ; **Jour par jour** :
+  15 colonnes, une barre du minimum au maximum (même échelle), qui défilent de côté sur téléphone. Les heures sont celles
+  de la ville. **Villes** : dans les données (`DB.meteo = {villes, ville}`, formeMeteo dans donnees.js ; absent tant qu'on
+  n'a rien changé = Levallois-Perret seule), la première est la principale ; la liste en haut à droite de la section
+  choisit la ville, « Ajouter ou gérer les villes… » ouvre la fiche Villes (recherche par nom, principale, retirer,
+  « Annuler »). La **tuile** de l'accueil (maquette A : maintenant, max et min du jour, les 6 prochaines heures) montre la
+  ville choisie ; elle est sous « À ranger » en attendant que l'accueil soit repensé (à décider avec l'utilisateur). Les
+  prévisions reçues restent sur l'appareil 30 min (localStorage `lifepanel-v5.meteo`), jamais synchronisées.
 - **Finance** : le tableau des mouvements, « Par catégorie » et « Mois par mois » se plient (flèche) ; Comptes : colonne
   « Pointé : oui / non » (la case de la v4.9 qui laisse un compte, ex. l'épargne, hors des totaux) ; la couleur d'une
   catégorie se choisit sur des pastilles. Les calculs et l'anneau sont dans noyau/finance.js (Finance et Aujourd'hui).
@@ -283,6 +296,8 @@ noyau/
   synchro.js          la synchro GitHub de la v4.9 (donnees.json), l'icône nuage
   notifications.js    les rappels sur cet appareil : abonnement push, mode (tout, résumé, rien), essai, désinscription
   drive.js            Google Drive : connexion, dossiers et fichiers (parents), déplacer, créer, renommer, corbeille, type
+  meteo.js            la météo (Open-Meteo) : villes (DB.meteo), prévisions gardées sur l'appareil, icônes en couleur,
+                      la tuile de l'accueil ; la section Météo (modules/meteo) dessine le reste
   colonnes.js         les colonnes de chaque type d'élément et le texte où chercher, communs à tous les tableaux
   glisser.js          le glisser-déposer (souris et doigt) : glisserType(type, {depot}), [data-glisser], [data-depot]
   fiches.js           la fiche de chaque type d'élément (TYPES_ELEMENT), avec dossier, tags et attributs libres ; ce qui

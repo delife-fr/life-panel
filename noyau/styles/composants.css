@@ -320,3 +320,24 @@ a.puce.dossier:hover{background:color-mix(in srgb, var(--c, var(--c-gris)) 36%, 
 .md-champ textarea{min-height:280px;font-family:ui-monospace,Consolas,monospace;font-size:0.84375rem}
 .md-champ:not(.ecrire) textarea{display:none}
 .md-champ.ecrire [data-md-lire]{display:none}
+
+/* --- Météo (noyau/meteo.js, 21/12) : les icônes en couleur (soleil, pluie, lune ; nuages gris) et la tuile de l'accueil --- */
+.meteo-ic{stroke:var(--texte-2)}
+.meteo-ic .m-sol{stroke:var(--c-jaune)}
+.meteo-ic .m-eau{stroke:var(--accent-texte)}
+.meteo-ic .m-lune{stroke:var(--c-violet)}
+.meteo-ic .m-neige{stroke:var(--texte);stroke-width:2.6}
+.meteo-p{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.pluie-faible{color:var(--texte-3)}
+.pluie-forte{color:var(--accent-texte)}
+.meteo-ville{display:inline-block;font:500 0.78125rem var(--sans);color:var(--texte-3);letter-spacing:0;margin-left:4px;white-space:nowrap}
+.meteo-ancienne{margin:10px 0 0}
+.meteo-maintenant{display:flex;align-items:center;gap:12px}
+.meteo-temp{font:700 3.125rem/1 var(--titre)}
+.meteo-etat{display:flex;flex-direction:column;flex:1;min-width:0;line-height:1.35}
+.meteo-etat > span:first-child{font-weight:500}
+.meteo-extremes{display:flex;flex-direction:column;align-items:flex-end;font-size:0.8125rem;line-height:1.35;color:var(--texte-2);white-space:nowrap}
+.meteo-extremes b{color:var(--texte);font-weight:600}
+.meteo-prochaines{list-style:none;margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--bord);display:grid;grid-template-columns:repeat(6, minmax(0, 1fr))}
+.meteo-prochaines li{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:0.75rem}
+.meteo-prochaines b{font-size:0.875rem;font-weight:600}
