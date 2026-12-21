@@ -115,6 +115,9 @@ kbd{font:500 0.6875rem/1 var(--sans);padding:4px 6px;border-radius:4px;border:1p
   .recherche span,.recherche kbd{display:none}
   .recherche{width:36px;padding:0;justify-content:center;margin-right:2px}
 }
+/* Neuf sections depuis la Météo (21/12) : « Contacts » passait sous la loupe (à 1 100 px, et de 1 600 à 1 700 px) */
+@media (min-width:1100px) and (max-width:1249px){ .sections a{padding:0 5px} }
+@media (min-width:1400px) and (max-width:1799px){ .sections a{padding:0 8px} }
 
 /* --- Téléphone et tablette (moins de 1 100 px) --- */
 @media (max-width:1099px){

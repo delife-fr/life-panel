@@ -1,0 +1,51 @@
+/* LIFE PANEL v5 · modules/meteo/meteo.css — la section Météo (maquette A, 21/12) */
+.meteo-colonnes{display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:16px;align-items:start}
+.meteo-colonnes > *{min-width:0}
+.meteo-jour h2,.meteo-15 h2{font:700 1.1875rem/1.1 var(--titre);letter-spacing:.01em;margin:0 0 8px}
+.meteo-heures{list-style:none;margin:0;padding:0}
+.meteo-heures > li{border-top:1px solid var(--bord)}
+.meteo-heure{display:grid;grid-template-columns:3.25rem 2.25rem 3.5rem minmax(0, 1fr) auto;align-items:center;gap:10px;min-height:46px;padding:4px 0}
+.meteo-heure .h{font-weight:600;font-size:0.8125rem;color:var(--texte-2)}
+.meteo-heure .t{font:700 1.75rem/1 var(--titre)}
+.meteo-heure .r{font-size:0.8125rem;color:var(--texte-3)}
+.meteo-pluie{display:flex;flex-direction:column;align-items:flex-end;font-size:0.8125rem;line-height:1.3}
+.meteo-pluie small{font-size:0.75rem;color:var(--texte-3)}
+/* Le jaune du soleil mêlé au texte : assez de contraste dans les deux thèmes (comme les sur-titres) */
+.meteo-astre{display:flex;align-items:center;gap:10px;min-height:38px;font-size:0.8125rem;font-weight:500;color:color-mix(in srgb, var(--c-jaune) var(--part-section), var(--texte))}
+
+/* Jour par jour : 15 colonnes ; sur un écran étroit, elles défilent de côté */
+/* position:relative : les textes cachés (.sr, en position absolue) restent dans la boîte qui défile ; sinon ils élargissaient
+   la page du téléphone (innerWidth passait de 320 à 899) */
+.meteo-defile{position:relative;overflow-x:auto;overscroll-behavior-x:contain;border-radius:var(--r-petit)}
+.meteo-jours{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(15, minmax(3.75rem, 1fr))}
+.meteo-j{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 2px 12px;border-left:1px solid var(--bord)}
+.meteo-j:first-child{border-left-color:transparent}
+.meteo-j .js{font-size:0.75rem;color:var(--texte-3)}
+.meteo-j .jn{min-width:30px;min-height:30px;display:grid;place-items:center;border-radius:15px;font-weight:600}
+.meteo-j.aujourdhui .jn{box-shadow:inset 0 0 0 2px var(--section)}
+.meteo-j .jm{min-height:1rem;font-size:0.6875rem;line-height:1rem;color:var(--texte-3);margin-top:-6px}   /* le mois : sous le premier jour et sous le 1er */
+.meteo-j .meteo-p{font-size:0.75rem;gap:3px}
+.meteo-echelle{height:9.5rem;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;padding-top:var(--haut)}
+.meteo-echelle .mx{font:700 1.25rem/1.1 var(--titre)}
+.meteo-echelle .meteo-barre{width:10px;height:var(--long);margin:4px 0;border-radius:5px;background:var(--section)}
+.meteo-echelle .mn{font:600 1.125rem/1.1 var(--titre);color:var(--texte-2)}
+
+/* La fiche Villes */
+.meteo-ajout label{margin-bottom:6px}
+.meteo-ajout .petit{margin:6px 0 0;min-height:1.2em}
+.meteo-trouvees,.meteo-villes{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:2px}
+.meteo-trouvees button,.meteo-nom{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;min-height:44px;padding:6px 10px;border-radius:var(--r-petit);text-align:left}
+.meteo-trouvees button:hover,.meteo-nom:hover{background:var(--panneau-2)}
+.meteo-trouvees small,.meteo-nom small{font-size:0.78125rem;color:var(--texte-3)}
+.meteo-titre-villes{font:700 1.1875rem/1.1 var(--titre);margin:20px 0 6px}
+.meteo-villes li{display:flex;align-items:center;gap:8px}
+.meteo-villes .meteo-nom{flex:1;min-width:0}
+.meteo-nom[aria-current] b{color:color-mix(in srgb, var(--section) var(--part-section), var(--texte))}
+.meteo-principale{font-size:0.78125rem;color:var(--texte-3);padding:0 14px}
+
+@media (max-width:900px){ .meteo-colonnes{grid-template-columns:minmax(0, 1fr)} }
+/* Téléphone : des colonnes plus serrées ; « Ressenti » passe à la ligne s'il le faut */
+@media (max-width:480px){
+  .meteo-heure{grid-template-columns:2.5rem 1.75rem 2.75rem minmax(0, 1fr) auto;gap:8px}
+  .meteo-heure .t{font-size:1.5rem}
+}

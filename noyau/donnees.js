@@ -73,6 +73,17 @@ export function titreDepuisLien(url){
 const vocalGarde = v => v && typeof v === 'object' && !Array.isArray(v) && txt(v.id)
   ? {id:txt(v.id).slice(0, 60), duree:Math.max(0, Math.round(Number(v.duree) || 0)), etat:['attente', 'fait', 'erreur', 'sans'].includes(v.etat) ? v.etat : 'fait'} : null;
 function formeCompte(c){ return {...c, nom:propreNom(c.nom), stats:c.stats !== false, budget:arrondiBudget(c.budget), periode:c.periode === 'an' ? 'an' : 'mois'}; }
+/* Météo (21/12) : les villes suivies, la première est la principale, et celle choisie (la tuile de l'accueil la montre).
+   Dans les données, donc les mêmes sur tous les appareils ; absente tant qu'on n'a rien changé (Levallois-Perret seule). */
+export const VILLE_DEPART = {id:'levallois-perret', nom:'Levallois-Perret', detail:'Île-de-France, France', lat:48.8933, lon:2.2878};
+const coordonnee = (v, max) => { const n = num(v); return n === null || Math.abs(n) > max ? null : Math.round(n * 1e4) / 1e4; };
+export function formeMeteo(m){
+  const vus = new Set(), villes = (Array.isArray(m.villes) ? m.villes : []).filter(estObjet)
+    .map(v => ({...v, id:txt(v.id) || uid(), nom:propreNom(v.nom), detail:propreNom(v.detail), lat:coordonnee(v.lat, 90), lon:coordonnee(v.lon, 180)}))
+    .filter(v => v.nom && v.lat !== null && v.lon !== null && !vus.has(v.id) && vus.add(v.id));
+  if(!villes.length) villes.push({...VILLE_DEPART});
+  return {...m, villes, ville:villes.some(v => v.id === m.ville) ? m.ville : villes[0].id};
+}
 
 /* Un champ connu mais abandonné (sa valeur n'est plus valable) disparaît ; le reste de l'élément est gardé */
 const sans = (x, ...cles) => { cles.forEach(k => { delete x[k]; }); return x; };
@@ -250,6 +261,7 @@ export function normaliser(brut){
   }
   d.reglages = sans({...r, demo:!!r.demo, maj:typeof r.maj === 'string' ? r.maj : null, sansCompteStats:r.sansCompteStats !== false},
     'focusProjets', 'lastReview', 'budgetMensuel');   /* pages Aujourd'hui et Revue de la v3 ; budget unique repris ci-dessus */
+  if(estObjet(brut.meteo)) d.meteo = formeMeteo(brut.meteo);
   /* Plus de références fantômes vers un projet ou une liste supprimés */
   const ids = new Set(d.projets.map(p => p.id));
   [...LIENS_PROJET, 'inbox', 'journal'].forEach(k => d[k].forEach(x => { if(x.projet && !ids.has(x.projet)) x.projet = null; }));

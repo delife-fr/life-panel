@@ -3,7 +3,8 @@
       la définition de la v4.9), à cocher ; celles cochées aujourd'hui restent visibles, barrées. Une ligne pour ajouter vite.
    2. À ranger : ce qui attend dans Idées (idées et dépenses sans catégorie), en une ligne.
    3. À venir : les anniversaires des 30 prochains jours et les documents à renouveler.
-   4. Finance : le total dépensé ce mois-ci et l'anneau par catégorie (comptes pointés). */
+   4. Finance : le total dépensé ce mois-ci et l'anneau par catégorie (comptes pointés).
+   5. Météo (21/12) : la tuile du noyau (noyau/meteo.js), sous « À ranger » en attendant que l'accueil soit repensé. */
 import {esc, eur, aujourdhui, jourEtMois, jourCourt, heureTexte, pluriel, ecartJours, jourDe, maintenant} from '../../noyau/outils.js';
 import {ico} from '../../noyau/icones.js';
 import {DB, ajouter, modifie} from '../../noyau/donnees.js';
@@ -16,6 +17,7 @@ import '../../noyau/fiches.js';
 
 import {puceDossier, puceTags, lienCarte, lienDocument} from '../../noyau/affichage.js';
 import {depenses, dans, somme, parCategorie} from '../../noyau/finance.js';
+import {tuileMeteo, chargerMeteo} from '../../noyau/meteo.js';
 
 /* Toute la ligne s'ouvre d'un clic ; au clavier et pour les lecteurs d'écran, c'est son titre qui est le bouton (une ligne
    entière en bouton contiendrait le lien du dossier, et un <li> ne peut pas être un bouton) */
@@ -62,14 +64,16 @@ function page(){
   const ym = j.slice(0, 7), dep = depenses(dans(ym)), t = somme(dep);
   const finance = `<section class="bloc finance-jour"><div class="bloc-tete"><h2>Finance</h2><a href="${lien('finance')}">Ouvrir Finance ${ico('fleche', 14)}</a></div>
     <p class="gros-chiffre"><b>${esc(eur(t))}</b> dépensés ce mois-ci</p>${t ? parCategorie(dep, ym, {cliquable:false, max:6}) : ''}</section>`;
-  /* PC : Aujourd'hui | Finance | À ranger et À venir ; téléphone : les uns sous les autres, dans cet ordre (24/11) */
-  return entete(jourEtMois(aujourdhui())) + `<div class="grille-jour">${jour}${finance}<div class="col-cote">${ranger}${venir}</div></div>`;
+  /* PC : Aujourd'hui | Finance | À ranger, Météo et À venir ; téléphone : les uns sous les autres, dans cet ordre (24/11, 21/12) */
+  return entete(jourEtMois(aujourdhui())) + `<div class="grille-jour">${jour}${finance}<div class="col-cote">${ranger}${tuileMeteo()}${venir}</div></div>`;
 }
 
 export default {
   id:'aujourdhui', nom:'Aujourd’hui', icone:'grille', couleur:'bleu', menu:10, onglet:10, styles:true,
   titre:() => 'Aujourd’hui',
   pages:{aujourdhui:page},
+  /* Les prévisions arrivent après l'affichage : seule la tuile est redessinée (une tâche en cours de frappe reste) */
+  apres:{aujourdhui:() => chargerMeteo().then(neuves => { const t = document.getElementById('tuile-meteo'); if(neuves && t) t.outerHTML = tuileMeteo(); })},
   actions:{
     /* « Ajouter une tâche pour aujourd'hui » : la phrase est lue comme une tâche (« appeler Paul 15h » garde l'heure), datée d'aujourd'hui sauf autre date écrite */
     'aujourdhui-tache':texte => {
