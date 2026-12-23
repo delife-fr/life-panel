@@ -133,8 +133,10 @@ page reste sur « Chargement… ».
   remplacé celui de la v4.9 sans changer l'inscription) : jamais de doublon. La clé (cle-publique.txt) existe déjà : pas
   de « Préparer les notifications » en v5.
 - **Service worker v5** (sw.js) : le réseau d'abord (revalidé), la copie sans réseau ; cache « lp5-site » (la v4.9
-  efface les « lifepanel-… »). **Réseau faible** (23/12 : dans une cave, « Plus » ne répondait pas ; l'ouverture attendait
-  3 s à chaque étape, 9 s en tout, ou sans fin) : un fichier pas arrivé en entier en 2 s vient de la copie, et tous les
+  efface les « lifepanel-… »). **Ne chercher que dans « lp5-site »** (jamais `caches.match`, qui
+  cherche dans toutes les copies : 23/12, hors ligne, « Plus » et toutes les fiches ne s'ouvraient plus sur le téléphone, la
+  copie de la v4.9 rendait la page d'accueil du 24/11, sans les `<dialog>` du 2/12). **Réseau faible** (23/12 : l'ouverture
+  attendait 3 s à chaque étape, 9 s en tout, ou sans fin) : un fichier pas arrivé en entier en 2 s vient de la copie, et tous les
   suivants de cette page aussi, sans attendre ; une demande sans réponse est coupée après 10 s ; push et clic sur une notification comme la v4.9. **Manifeste** : raccourcis « Nouvelle
   idée » (`?action=inbox` → Noter, Idée) et « Nouvelle dépense » (`?action=depense`), « Partager → LIFE PANEL » (Noter).
 - **Corbeille** gardée (Réglages › Corbeille, 30 jours, « Vider la corbeille » juste à droite de la recherche, option

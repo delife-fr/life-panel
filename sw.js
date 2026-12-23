@@ -4,7 +4,7 @@
      revalidant toujours (jamais un mélange d'anciens et de nouveaux modules) ; la copie gardée sans réseau, ou si le
      fichier n'est pas arrivé en entier en 2 secondes. Chaque réponse reçue met la copie à jour : après une première
      visite, tout le site s'ouvre hors ligne (toutes les sections sont chargées au démarrage).
-   · Réseau faible (23/12 : dans une cave, rien ne répondait au doigt) : le réseau existe mais n'aboutit pas. L'attente se
+   · Réseau faible (23/12) : le réseau existe mais n'aboutit pas. L'attente se
      répétait à chaque étape de l'ouverture (la page, puis ses fichiers, puis leurs styles : 9 secondes), et sans fin quand
      une réponse s'arrêtait en route. Dès qu'un fichier est venu de la copie, tous les suivants de cette page en viennent
      tout de suite (lentes) ; la page ouverte ensuite réessaie le réseau.
@@ -30,7 +30,9 @@ self.addEventListener('fetch', e => {
   if(/^(v49|beta)\//.test(u.pathname.slice(portee.length))) return;   /* l'ancienne version a son propre service worker */
   const cle = r.mode === 'navigate' ? new Request(u.origin + u.pathname) : r;   /* une page : ?action=… et #/… ne comptent pas */
   const page = e.resultingClientId || e.clientId;   /* la page en train de s'ouvrir, ou celle qui demande le fichier */
-  const garde = () => caches.match(cle, {ignoreSearch:true});
+  /* Seulement notre copie : caches.match() cherche dans toutes, et celle de la v4.9 (« lifepanel-v4.9 »), plus ancienne, passait
+     en premier avec la page d'accueil du 24/11 : hors ligne, le code d'aujourd'hui n'y trouvait pas ses fenêtres (23/12) */
+  const garde = () => caches.open(CACHE).then(c => c.match(cle, {ignoreSearch:true}));
   const demander = () => fetch(r, {cache:'no-cache', signal:AbortSignal.timeout(ABANDON)}).then(async rep => {
     await rep.clone().arrayBuffer();   /* reçu en entier : une réponse commencée puis coupée ne compte pas */
     if(rep.ok && rep.type === 'basic'){ const copie = rep.clone(); caches.open(CACHE).then(c => c.put(cle, copie)); }
