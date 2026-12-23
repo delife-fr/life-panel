@@ -41,7 +41,7 @@ function page(){
   </section>`;
   const apropos = `<section class="panneau">
     <h2>À propos</h2>
-    <p class="doux">LIFE PANEL ${esc(VERSION_APPLI)}. L’ancienne version (v4.9) reste consultable à l’adresse …/v49/, sans synchro.</p>
+    <p class="doux">LIFE PANEL ${esc(VERSION_APPLI)}.</p>
   </section>`;
   return entete('Réglages et données') + `<div class="grille-reglages">${donnees}
     ${sectionSynchro()}

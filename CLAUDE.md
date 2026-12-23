@@ -6,14 +6,15 @@ d'assemblage. Servie par GitHub Pages. Les données vivent dans le dépôt priv�
 ## Branches
 
 - `main` : la **v5**, en service depuis la bascule du 24/11 (https://panel.alexishocini.fr/) ; GitHub Pages publie tout
-  ce qui arrive sur `main`. L'ancienne **v4.9** est gardée dans le dossier `v49/` (…/v49/), sans synchro : ses données
-  sont à part (base « lifepanel-v49 ») et elle refuse d'écrire un donnees.json de VERSION 24.
+  ce qui arrive sur `main`. L'ancienne **v4.9** est retirée du site depuis le 23/12 (à la demande : une copie restée sur le
+  téléphone cassait la v5 hors ligne) ; elle n'existe plus que dans l'historique du dépôt.
 - On travaille sur une branche (la branche `claude/…` d'une session, ou `beta`), puis on la fusionne dans `main` pour
   publier (une pull request par changement, fusionnée quand l'utilisateur le dit). Toujours partir de `main` à jour : des
   changements y arrivent parfois directement (le 24-25/11, ceux faits avec Grok : case Drive, nouvel arbre des chemins).
   `beta` n'a pas bougé depuis le 24/11 (31 publications de retard le 1/12) : la remettre au niveau de `main` avant de
   s'en servir.
-- Référence v4.9 pour reprendre du code : **`v49/index.html`** (sections A à Q : données, utilitaires, calculs, pages,
+- Référence v4.9 pour reprendre du code : dans l'historique, **`git show f8b8882426572505ee4d3250a807bf9bccb31956:v49/index.html`**
+  (`git fetch origin <ce commit>` d'abord si le clone est court ; ne pas remettre le dossier) (sections A à Q : données, utilitaires, calculs, pages,
   routeur, fenêtres, actions, focus, palette, recherche, fichiers, Drive, synchro GitHub, notifications).
   Attention : depuis la bascule, `index.html` à la racine de `main` est la coquille de la v5.
 - Le suivi de la refonte (décisions, lots, retours) est dans le document Claude Docs « Refonte LIFE PANEL » :
@@ -132,9 +133,11 @@ page reste sur « Chargement… ».
   appareil est reconnu par son **abonnement push**, porté par le service worker de la racine du site (celui de la v5 a
   remplacé celui de la v4.9 sans changer l'inscription) : jamais de doublon. La clé (cle-publique.txt) existe déjà : pas
   de « Préparer les notifications » en v5.
-- **Service worker v5** (sw.js) : le réseau d'abord (revalidé), la copie sans réseau ; cache « lp5-site » (la v4.9
-  efface les « lifepanel-… »). **Réseau faible** (23/12 : dans une cave, « Plus » ne répondait pas ; l'ouverture attendait
-  3 s à chaque étape, 9 s en tout, ou sans fin) : un fichier pas arrivé en entier en 2 s vient de la copie, et tous les
+- **Service worker v5** (sw.js) : le réseau d'abord (revalidé), la copie sans réseau ; cache « lp5-site » ; il
+  efface les copies de la v4.9 (« lifepanel-… »). **Ne chercher que dans « lp5-site »** (jamais `caches.match`, qui
+  cherche dans toutes les copies : 23/12, hors ligne, « Plus » et toutes les fiches ne s'ouvraient plus sur le téléphone, la
+  copie de la v4.9 rendait la page d'accueil du 24/11, sans les `<dialog>` du 2/12). **Réseau faible** (23/12 : l'ouverture
+  attendait 3 s à chaque étape, 9 s en tout, ou sans fin) : un fichier pas arrivé en entier en 2 s vient de la copie, et tous les
   suivants de cette page aussi, sans attendre ; une demande sans réponse est coupée après 10 s ; push et clic sur une notification comme la v4.9. **Manifeste** : raccourcis « Nouvelle
   idée » (`?action=inbox` → Noter, Idée) et « Nouvelle dépense » (`?action=depense`), « Partager → LIFE PANEL » (Noter).
 - **Corbeille** gardée (Réglages › Corbeille, 30 jours, « Vider la corbeille » juste à droite de la recherche, option
@@ -320,7 +323,6 @@ modules/
                       finance/releve.js = l'import d'un relevé, contacts/vcard.js = l'import vCard
 sw.js, manifest.webmanifest   hors ligne, installation, notifications, raccourcis Android (lot 1)
 icons/                les icônes de l'appli et des raccourcis Android
-v49/                  l'ancienne v4.9 (index.html, sw.js, manifeste), sans synchro ; la référence pour reprendre du code
 CNAME                 panel.alexishocini.fr (GitHub Pages)
 ```
 
@@ -329,14 +331,14 @@ Les modules ne s'importent **jamais** entre eux : ils passent par le noyau. Une 
 
 ## Règles
 
-- **Économiser** (demande de l'utilisateur) : reprendre le code de la v4.9 (`v49/index.html`) et du prototype plutôt que
+- **Économiser** (demande de l'utilisateur) : reprendre le code de la v4.9 (dans l'historique, voir « Branches ») et du prototype plutôt que
   réécrire ; tests et captures d'écran seulement là où ça change.
 
 - **Données : rien n'est perdu.** `FORMES` garde les champs inconnus (`{...x, champs vérifiés}`), `normaliser` garde les
   clés inconnues et reste idempotent. Toute nouvelle donnée passe par `FORMES` (lecture comme création).
   Vérifié : la v5 lit le vrai `donnees.json` exactement comme la v4.9.
 - **VERSION** des données : 24 depuis la bascule (la v4.9 refuse de synchroniser un fichier plus récent qu'elle).
-- **Stockage** : `noyau/stockage.js` (`NOMS`) utilise les noms de la v4.9 (base `lifepanel`, magasin `poignees`, copie
+- **Stockage** : `noyau/stockage.js` (`NOMS`) utilise les noms de la v4.9, **à ne jamais renommer** : ce sont les vraies données (base `lifepanel`, magasin `poignees`, copie
   `lifepanel`, mêmes clés et formats) : à la bascule, chaque appareil a gardé ses données, sa clé GitHub et sa base de synchro.
 - **Jamais d'écriture avant la lecture** : tant que `etat.donnees !== 'pretes'`, `ecrire()` ne fait rien.
 - **Sécurité** : aucun script en ligne ni `onclick=` (la CSP n'autorise que les fichiers du site) ; toute donnée affichée
