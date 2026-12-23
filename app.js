@@ -79,6 +79,8 @@ function ouvertureDepuisAndroid(){
 function brancherServiceWorker(){
   if(!('serviceWorker' in navigator) || !window.isSecureContext || /(^|\.)githack\.com$/i.test(location.hostname)) return;
   navigator.serviceWorker.register('sw.js').catch(e => console.error('service worker', e));
+  /* Celui de la v4.9 (…/v49/, retirée le 23/12), s'il est resté sur cet appareil */
+  navigator.serviceWorker.getRegistrations().then(l => l.filter(r => new URL(r.scope).pathname.endsWith('/v49/')).forEach(r => r.unregister())).catch(() => {});
   navigator.serviceWorker.addEventListener('message', e => { const u = e.data && e.data.aller; if(typeof u === 'string' && /^#\/[\w/?=&%.-]*$/.test(u)) location.hash = u; });
 }
 demarrer();

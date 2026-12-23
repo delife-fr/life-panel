@@ -6,7 +6,7 @@
 import {txt, num, uid, unique, maintenant, aujourdhui, dateISO, heureValide, jourDe, propreNom, cleNom, norm, pluriel, estObjet} from './outils.js';
 
 /* VERSION des données : 24 depuis la bascule (24/11) ; la v4.9 (23) refuse de synchroniser un fichier plus récent
-   qu'elle : l'ancienne version (…/v49/) ne peut plus écrire par-dessus les données de la v5. */
+   qu'elle : une v4.9 restée ouverte quelque part ne peut pas écrire par-dessus les données de la v5. */
 export const VERSION = 24;
 export const LISTES_DONNEES = ['projets', 'taches', 'notes', 'documents', 'mouvements', 'contacts', 'inbox', 'evenements', 'listes', 'journal'];   /* journal : nouveau en v5 */
 export const LIENS_PROJET = ['taches', 'notes', 'documents', 'mouvements', 'contacts', 'evenements'];   /* ce qu'un projet peut rassembler */

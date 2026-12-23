@@ -6,8 +6,8 @@
    et tant que les données ne sont pas lues (« pretes »), rien n'est écrit : jamais une base vide par-dessus tes données.
 
    Les noms sont ceux de la v4.9 (bascule du 24/11) : la v5 reprend sur chaque appareil ses données, sa clé GitHub et la
-   base de la synchro, au même format (clés « donnees », « secours », « github », « github-base »). L'ancienne version,
-   gardée dans …/v49/, a ses propres noms (« lifepanel-v49 ») : elle ne touche jamais à ceux-ci. */
+   base de la synchro, au même format (clés « donnees », « secours », « github », « github-base »). Ne jamais les renommer :
+   ce sont les vraies données de chaque appareil. */
 import {DB, ecouterChangements, aDesDonnees} from './donnees.js';
 import {maintenant} from './outils.js';
 

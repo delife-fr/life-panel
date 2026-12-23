@@ -12,14 +12,16 @@
      d'une appli, même LIFE PANEL fermée. Un appui ouvre LIFE PANEL à la bonne page.
    · Jamais GitHub, Google ni aucun autre site : seulement les fichiers de LIFE PANEL.
    Depuis la bascule (24/11), il remplace celui de la v4.9 à la racine (même adresse : les abonnements aux notifications
-   sont gardés). L'ancienne version vit dans v49/ avec son propre service worker : on n'y touche pas. Le cache s'appelle
-   « lp5-… » : la v4.9 efface les caches « lifepanel-… » qui ne sont pas les siens. */
+   sont gardés). La v4.9 est retirée (23/12) : à son arrivée sur un appareil, il efface les copies qu'elle y a laissées
+   (« lifepanel-… » ; seulement des fichiers du site, jamais les données). */
 const CACHE = 'lp5-site';
 const DELAI_RESEAU = 2000, ABANDON = 10000;   /* après 10 s, une demande sans réponse est coupée : elle gênerait les suivantes, même réseau revenu */
 const lentes = new Set();   /* les pages servies par la copie (identifiants des clients) */
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.add(new Request('./', {cache:'reload'})).catch(() => {})).then(() => self.skipWaiting())); });
-self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys()
+  .then(l => Promise.all(l.filter(k => k.startsWith('lifepanel-')).map(k => caches.delete(k)))).catch(() => {})
+  .then(() => self.clients.claim())); });
 
 self.addEventListener('fetch', e => {
   const r = e.request;
@@ -27,7 +29,7 @@ self.addEventListener('fetch', e => {
   const u = new URL(r.url);
   const portee = new URL(self.registration.scope).pathname;
   if(u.origin !== self.location.origin || !u.pathname.startsWith(portee)) return;   /* rien hors de LIFE PANEL */
-  if(/^(v49|beta)\//.test(u.pathname.slice(portee.length))) return;   /* l'ancienne version a son propre service worker */
+  if(/^beta\//.test(u.pathname.slice(portee.length))) return;   /* la bêta avait son propre service worker */
   const cle = r.mode === 'navigate' ? new Request(u.origin + u.pathname) : r;   /* une page : ?action=… et #/… ne comptent pas */
   const page = e.resultingClientId || e.clientId;   /* la page en train de s'ouvrir, ou celle qui demande le fichier */
   /* Seulement notre copie : caches.match() cherche dans toutes, et celle de la v4.9 (« lifepanel-v4.9 »), plus ancienne, passait
