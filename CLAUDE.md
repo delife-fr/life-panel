@@ -43,7 +43,7 @@ page reste sur « Chargement… ».
 | Section | Dossier | Couleur | Téléphone | Sous-menu |
 | --- | --- | --- | --- | --- |
 | Aujourd'hui | `aujourdhui` | bleu | onglet | — |
-| Idées (l'Inbox de la v4.9) | `idees` | jaune | Plus (+ icône en haut) | — (on range ou on supprime, pas d'archives) |
+| Idées (l'Inbox de la v4.9) | `idees` | jaune | icône en haut | — (on range ou on supprime, pas d'archives) |
 | Calendrier | `calendrier` | violet | onglet | 2 semaines · Mois · Agenda |
 | Tâches | `taches` | vert | onglet | — (toutes les tâches ; les listes en puces qui filtrent) |
 | Dossiers (les « projets » des données) | `dossiers` | orange | Plus | Ouverts · Fermés ; dans un dossier : ‹ Dossiers · Tâches · Rendez-vous · Notes · Documents · Dépenses · Contacts · Journal |
@@ -51,12 +51,13 @@ page reste sur « Chargement… ».
 | Météo (21/12) | `meteo` | cyan | Plus | Heure par heure · Jour par jour |
 | Carnet | `carnet` | rose | Plus | Notes · Journal · Documents |
 | Contacts | `contacts` | prune | Plus | — (filtres de la v4.8 en boutons au-dessus du tableau) |
-| Réglages (icône en haut à droite) | `reglages` | gris | Plus (+ icône en haut) | Données · Corbeille |
+| Réglages (icône en haut à droite) | `reglages` | gris | icône en haut | Données · Corbeille |
 
 - **PC (à partir de 1 100 px)** : les sections en haut, le sous-menu de la section ouverte juste en dessous ; la barre prend
   la couleur de la section. À droite : Chercher (Ctrl K), Noter, Tags (T), Aide « ? », l'icône jour/nuit, Réglages
   (sous 1 600 px, Chercher et Noter en icônes).
 - **Téléphone et tablette** : le titre de la section en haut, le sous-menu qui défile, 4 onglets en bas + « Plus », le bouton +.
+  « Plus » ne montre ni Idées ni Réglages (23/12, à la demande) : ils sont déjà en icônes en haut à droite.
   Les icônes du haut sont serrées (36 px) et le nuage de la synchro n'y paraît qu'en cas d'erreur ou hors ligne : le titre
   doit tenir en entier jusqu'à 360 px de large.
 - **Thème** : nuit par défaut ou jour, seulement par l'icône en haut à droite (pas de thème automatique, rien dans Réglages).

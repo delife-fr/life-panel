@@ -171,7 +171,7 @@ export function construireCoquille(){
       `<a href="${lien(m.id)}" data-nav="${esc(m.id)}" style="--c:${teinte(m)}"${m.depot ? ` data-depot="${esc(m.depot)}" data-section="${esc(m.id)}"` : ''}>${ico(m.icone, 17)}<span>${esc(m.nom)}</span>${placeCompteur(m.id)}</a>`).join('')}</nav>
     <div class="barre-droite">
       <button type="button" class="recherche" data-action="chercher" aria-label="Chercher" title="Chercher (Ctrl K)">${ico('chercher', 17)}<span>Chercher</span><kbd>Ctrl K</kbd></button>
-      ${idees ? `<a class="icone-btn seul-tel avec-nb" href="${lien('idees')}" aria-label="Idées">${ico(idees.icone, 20)}${placeCompteur('idees')}</a>` : ''}
+      ${idees ? `<a class="icone-btn seul-tel avec-nb" href="${lien('idees')}" data-nav="idees" aria-label="Idées">${ico(idees.icone, 20)}${placeCompteur('idees')}</a>` : ''}
       <button type="button" class="btn plein masque-tel" data-action="noter" aria-label="Noter" title="Noter (C)">${ico('plus', 16, 2.2)}<span>Noter</span></button>
       <button type="button" class="icone-btn" data-action="tags" aria-label="Tags" title="Tags (T)">${ico('tag', 19)}</button>
       <button type="button" class="icone-btn masque-tel" data-action="aide" aria-label="Aide" title="Aide : raccourcis et glisser-déposer (?)">${ico('info', 19)}</button>
@@ -185,8 +185,9 @@ export function construireCoquille(){
   appliquerTheme();
 }
 
-/* Les sections qui ne sont pas dans les onglets du bas (téléphone), et les Réglages */
-const horsOnglets = () => [...dansLeMenu().filter(m => typeof m.onglet !== 'number'), ...MODULES.filter(m => m.id === 'reglages')];
+/* « Plus » (téléphone) : les sections qui ne sont ni dans les onglets du bas, ni déjà en icône en haut à droite (Idées ;
+   les Réglages, eux, n'ont pas de place dans le menu) */
+const horsOnglets = () => dansLeMenu().filter(m => typeof m.onglet !== 'number' && m.id !== 'idees');
 
 let afficheeCle = '';
 export function rendre(){
@@ -207,8 +208,8 @@ function majCadre(m, r){
   document.documentElement.dataset.section = m.id;
   const ts = $('#titre-section'); if(ts) ts.innerHTML = ico(m.icone, 20) + `<span>${esc(m.nom)}</span>`;
   $$('[data-nav]').forEach(a => { const on = a.dataset.nav === m.id; a.classList.toggle('actif', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
-  const dansOnglets = dansLesOnglets().some(x => x.id === m.id);
-  $$('[data-onglet]').forEach(a => a.classList.toggle('actif', a.dataset.onglet === (dansOnglets ? m.id : 'plus')));
+  const onglet = horsOnglets().some(x => x.id === m.id) ? 'plus' : m.id;   /* Idées, Réglages : aucun onglet, c'est leur icône en haut qui est marquée */
+  $$('[data-onglet]').forEach(a => a.classList.toggle('actif', a.dataset.onglet === onglet));
   /* Sous-menu */
   let sm = []; try { sm = (typeof m.sousMenu === 'function' ? m.sousMenu(r) : m.sousMenu) || []; } catch(e){ console.error(e); }
   const s = $('#sous-menu'), arg = (r.arg || '').split('/')[0], actif = sm.some(([a]) => a === r.arg) ? r.arg : sm.some(([a]) => a === arg) ? arg : sm.length ? sm[0][0] : '';
