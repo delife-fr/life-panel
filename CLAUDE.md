@@ -110,12 +110,17 @@ page reste sur « Chargement… ».
 - **Calendrier** : « Afficher » (24/11 : des cases sur une ligne, juste à droite de ‹ période › ; dans Agenda, juste à
   droite de la recherche ; sur téléphone, la ligne passe dessous) : Rendez-vous, Tâches, Dépenses, retenu sur cet appareil ; les dépenses (comptes pointés) sont cachées au départ, une ligne par jour avec le
   total, un clic montre le jour. Pas d'anniversaires ni d'échéances de documents (décision du tour 1).
-- **Rendez-vous** : « Heure de » (là où je suis, Paris, Athènes : FUSEAUX dans calculs.js) et Personnes, comme la v4.9 ;
-  partout l'heure d'ici (heureIci, texteHeures), l'heure du fuseau entre parenthèses. **Personnes** (26/11) : un contact
-  se propose dès qu'un mot de son nom commence par ce qui est tapé (« letis » → « Létiss », comme la liste « @ » du
-  journal) ; un nom tapé sans le choisir est gardé s'il ne désigne qu'un contact (contactDit). Une colonne « Personnes »
-  (`personnes()` de colonnes.js, la même que celle du journal) dans tout tableau de rendez-vous (page d'un dossier) et
-  dans Calendrier › Agenda ; la recherche globale et celle des tableaux trouvent un rendez-vous par ses personnes.
+- **Rendez-vous** : « Heure de » et Personnes, comme la v4.9 ; partout l'heure d'ici (heureIci, texteHeures), l'heure du
+  fuseau entre parenthèses. **« Heure de » : n'importe quelle ville** (27/12, à la demande ; avant, Paris et Athènes
+  seulement) : un `champChoix` où l'on tape la ville ; la liste montre « Là où je suis », Paris, Athènes, puis une ville par
+  fuseau (villesFuseaux dans calculs.js, noms français dans noyau/fuseaux.js) ; une ville qui n'y est pas (Myconos, Miami)
+  est cherchée chez Open-Meteo (chercherVilles de meteo.js), qui dit son fuseau. Les données ne gardent que le fuseau
+  (`fuseau`, ex. « Europe/Athens »), jamais la ville tapée : c'est la ville du fuseau qui s'affiche ensuite.
+  **Personnes** (26/11) : un contact se propose dès qu'un mot de son nom commence par ce qui est tapé (« letis » → «
+  Létiss », comme la liste « @ » du journal) ; un nom tapé sans le choisir est gardé s'il ne désigne qu'un contact
+  (contactDit). Une colonne « Personnes » (`personnes()` de colonnes.js, la même que celle du journal) dans tout tableau
+  de rendez-vous (page d'un dossier) et dans Calendrier › Agenda ; la recherche globale et celle des tableaux trouvent
+  un rendez-vous par ses personnes.
 - **Repris de la v4.9 (23/11)** : import d'un relevé bancaire CSV (Finance › Mouvements, modules/finance/releve.js),
   import vCard (Contacts, modules/contacts/vcard.js), finances en CSV et retour à la copie de secours (Réglages › Données),
   « Renouvelé » et « Créer une tâche » dans la fiche d'un document, « Répéter » dans celle d'une dépense
@@ -142,7 +147,12 @@ page reste sur « Chargement… ».
   suivants de cette page aussi, sans attendre ; une demande sans réponse est coupée après 10 s ; push et clic sur une notification comme la v4.9. **Manifeste** : raccourcis « Nouvelle
   idée » (`?action=inbox` → Noter, Idée) et « Nouvelle dépense » (`?action=depense`), « Partager → LIFE PANEL » (Noter).
 - **Corbeille** gardée (Réglages › Corbeille, 30 jours, « Vider la corbeille » juste à droite de la recherche, option
-  `outilsCote` du tableau) ; seules les archives sont parties.
+  `outilsCote` du tableau) ; seules les archives sont parties. **Un dossier ou une liste supprimé garde ses liens** (27/12 :
+  un dossier remis revenait vide) : `retirer` note dans la corbeille ce qu'il contenait (`liens`, tous les types de
+  LIENS_PROJET, journal compris), « Remettre » et « Annuler » le lui rendent (remettreLiens), sauf ce qui a été rangé ailleurs
+  entre-temps. **« Remettre » n'efface jamais une version** (27/12) : si l'élément est toujours là (version écartée par la
+  synchro, `remplacee: true`), les deux s'échangent, l'actuelle va dans la corbeille avec `remplacee: true` ; même contenu
+  (dates de l'appli à part) : l'appli le dit et ne touche à rien.
 - **Aujourd'hui** : une tuile Finance (dépensé ce mois-ci, comptes pointés, anneau par catégorie), comme la v4.9.
   PC (24/11) : trois colonnes, Aujourd'hui | Finance | À ranger et À venir ; téléphone : les uns sous les autres.
 - **Notes** : la fiche (grande) montre la note mise en forme par la liseuse Markdown de la v4.9 (noyau/markdown.js) :
@@ -209,6 +219,11 @@ page reste sur « Chargement… ».
   « Retirer le lien »), jamais le fichier ; un fichier supprimé dans le Drive emporte sa fiche liée (« Annuler » remet
   tout). Les documents créés dans LIFE PANEL (sans fichier Drive, ex. passeport avec échéance) : l'entrée « Créés dans
   LIFE PANEL » en haut de l'arbre, s'il y en a. Plus de case « Drive » ni de « Pas encore rangés » (26/11).
+  **Une fiche sans `driveId` dont le lien mène à un fichier du Drive est reconnue** (27/12 : la plupart des documents sont
+  dans ce cas ; les relier créait un doublon) : idDuLien (drive.js) lit l'identifiant dans `url`, ficheDe (carnet) trouve la
+  fiche. Rien n'est écrit dans les données, et elle n'est pas traitée comme une fiche reliée : son titre reste celui de
+  l'utilisateur (majNoms et renommer ne suivent que `driveId`), « aucun » dossier ne la supprime pas, et elle reste si le
+  fichier est supprimé dans le Drive (elle revient dans « Créés dans LIFE PANEL »).
 - **Plus d'archives** (23/11) : pas de page Archives. Une tâche faite reste visible, barrée, en bas du tableau ; notes,
   documents et contacts archivés en v4.9 sont affichés comme les autres (le drapeau reste dans les données).
 - **Contacts** (23/11) : plus d'« À lui dire », « À répondre », « Idées de cadeaux », « Nouvelles », « Dernier échange »,
@@ -236,7 +251,9 @@ page reste sur « Chargement… ».
 - **Tags sur tout élément** sauf les idées ; la fenêtre Tags de la v4.7 pour les gérer (en haut à droite).
 - **Capture rapide dans chaque section** : une ligne, Entrée, c'est créé, les détails après. Le bouton + (« Noter ») :
   **« Idée » choisi par défaut** (24/11), Entrée et c'est dans Idées ; « Auto » (l'ancien « Deviner ») garde la phrase
-  devinée de la v4.9 (« essence 45 » → une dépense), les autres puces forcent le type.
+  devinée de la v4.9 (« essence 45 » → une dépense), les autres puces forcent le type. **Une date sans année** (« 12/11 »,
+  « le 20 », « 12 novembre ») est la dernière passée pour une dépense (27/12), la prochaine pour une tâche ou un rendez-vous
+  (`passe` de lireQuand, capture.js).
 - **Journal** (Carnet) : une ou deux phrases datées ; « @ » ouvre la liste des contacts pendant la frappe, « # » les tags,
   partout où l'on écrit une entrée (Carnet, page d'un dossier, fiche : noyau/mentions.js, `champAjout(…, {mentions:true})`).
   Pas de champ « Personnes » dans la fiche (24/11) : les personnes d'une entrée sont celles citées avec « @ » dans le texte.
@@ -302,6 +319,7 @@ noyau/
   synchro.js          la synchro GitHub de la v4.9 (donnees.json), l'icône nuage
   notifications.js    les rappels sur cet appareil : abonnement push, mode (tout, résumé, rien), essai, désinscription
   drive.js            Google Drive : connexion, dossiers et fichiers (parents), déplacer, créer, renommer, corbeille, type
+  fuseaux.js          le nom français de la ville de chaque fuseau horaire (« Heure de » d'un rendez-vous)
   meteo.js            la météo (Open-Meteo) : villes (DB.meteo), prévisions gardées sur l'appareil, icônes en couleur,
                       la tuile de l'accueil ; la section Météo (modules/meteo) dessine le reste
   colonnes.js         les colonnes de chaque type d'élément et le texte où chercher, communs à tous les tableaux
@@ -379,7 +397,10 @@ Les modules ne s'importent **jamais** entre eux : ils passent par le noyau. Une 
   lit `donnees.json` sur GitHub et y écrit avec le **même `ajout.py`** que la compétence : un aperçu, puis un jeton (rien
   n'est écrit si l'aperçu a changé entre-temps), synchro « Claude Desktop », commits « MCP · … ». Ses calculs
   (`mcp/vues.py`) reprennent ceux de l'appli : comptes pointés (`dansStats`), catégorie proposée (`INDICES`, l'habitude),
-  répétitions (`occurrences`), anniversaires, échéances des documents. **Un changement de ces calculs ou de `FORMES` →
-  le suivre dans `vues.py` ou `ajout.py`**, puis `node tests/lancer.js mcp` (dépôt privé : `calculs.js` compare au code de
-  l'appli, sur les vraies données), puis « Mettre a jour.bat » sur le PC (et le zip de la compétence si `ajout.py` a
-  changé).
+  répétitions (`occurrences`), anniversaires, échéances des documents. **Version 1.2.0** (27/12) : il organise aussi les
+  comptes, catégories, listes, tags et chemins, et remet de la corbeille (classe `Organiser` de `ajout.py`, qui reproduit
+  les règles de l'appli : **à suivre si elles changent**, dont celles de la corbeille du 27/12, voir « Corbeille ») ;
+  l'aperçu (`apercu`, `apercu_annulation`) et l'écriture (`enregistrer`, `defaire`) sont des outils séparés. **Un
+  changement de ces calculs ou de `FORMES` → le suivre dans `vues.py` ou `ajout.py`**, puis `node tests/lancer.js mcp`
+  (dépôt privé : `calculs.js` compare au code de l'appli, sur les vraies données), puis « Mettre a jour.bat » sur le PC
+  (et le zip de la compétence si `ajout.py` a changé).

@@ -3,6 +3,7 @@
    (section D) sans changement de sens : une seule définition de « aujourd'hui » pour les tâches, les dates d'un événement
    qui se répète, les anniversaires, l'échéance des documents, les catégories de dépenses. */
 import {DB, definirApresRemplacement, COULEURS_CAT} from './donnees.js';
+import {VILLES_FUSEAUX} from './fuseaux.js';
 import {aujourdhui, versDate, ecartJours, pad, joursDansMois, norm, cleNom, unique, maintenant, pluriel, hachage, propreNom, heureTexte} from './outils.js';
 
 export const nonArchives = l => l.filter(x => !x.archive);
@@ -143,7 +144,18 @@ export function occurrences(ev, debut, fin){
    partout on montre l'heure là où se trouve l'appareil (même calcul que le script des rappels) --- */
 export const FUSEAUX = [['Europe/Paris', 'Paris'], ['Europe/Athens', 'Athènes']];
 export const fuseauIci = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris'; } catch(e){ return 'Europe/Paris'; } };
-export const nomFuseau = tz => (FUSEAUX.find(f => f[0] === tz) || [0, String(tz).split('/').pop().replace(/_/g, ' ')])[1];
+export const nomFuseau = tz => VILLES_FUSEAUX[tz] || String(tz || '').split('/').pop().replace(/_/g, ' ');
+/* Une ville par fuseau (celles que connaît le navigateur, environ 420) : [{tz, nom}], Paris et Athènes d'abord */
+let villes = null;
+export function villesFuseaux(){
+  if(!villes){
+    let l = []; try { l = Intl.supportedValuesOf('timeZone').filter(tz => tz.includes('/') && !tz.startsWith('Etc/')); } catch(e){}   /* vieux navigateur : Paris et Athènes */
+    const tete = FUSEAUX.map(f => f[0]), nommer = tz => ({tz, nom:nomFuseau(tz)});
+    villes = [...tete.map(nommer), ...l.filter(tz => !tete.includes(tz)).map(nommer).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))];
+  }
+  return villes;
+}
+const aVille = nom => /^Le /.test(nom) ? 'au ' + nom.slice(3) : (/^(Îles |Açores|Bermudes|Caïmans|Comores|Fidji|Maldives|Marquises|Palaos)/.test(nom) ? 'aux ' : 'à ') + nom;
 export const autreFuseau = ev => !!ev.fuseau && !!ev.heure && ev.fuseau !== fuseauIci();
 function partiesLocales(ms, tz){
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {timeZone:tz, year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23'})
@@ -165,7 +177,7 @@ export function heureIci(ev, j, fin = false){
 export function texteHeures(ev, j){
   if(!ev.heure) return '';
   const ici = heureTexte(heureIci(ev, j)) + (ev.fin ? ' – ' + heureTexte(heureIci(ev, j, true)) : '');
-  return autreFuseau(ev) ? ici + ' (' + heureTexte(ev.heure) + (ev.fin ? ' – ' + heureTexte(ev.fin) : '') + ' à ' + nomFuseau(ev.fuseau) + ')' : ici;
+  return autreFuseau(ev) ? ici + ' (' + heureTexte(ev.heure) + (ev.fin ? ' – ' + heureTexte(ev.fin) : '') + ' ' + aVille(nomFuseau(ev.fuseau)) + ')' : ici;
 }
 /* Les rendez-vous d'un jour, dans l'ordre des heures d'ici (journée entière d'abord) */
 export const evenementsDuJour = j => DB.evenements.filter(ev => occurrences(ev, j, j).length)

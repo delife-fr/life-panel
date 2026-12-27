@@ -93,7 +93,15 @@ export async function listerDrive(force = false){
   })();
   return drive.enCours;
 }
-/* Un fichier renommé dans Drive : son document LIFE PANEL prend le nouveau nom */
+/* L'identifiant du fichier dans un lien Google Drive (…/file/d/ID/view, docs.google.com/document/d/ID/edit, …?id=ID) ; '' sinon */
+export function idDuLien(url){
+  let u; try { u = new URL(url); } catch(e){ return ''; }
+  if(!/^(drive|docs)\.google\.com$/.test(u.hostname)) return '';
+  const m = u.pathname.match(/\/d\/([\w-]{10,})/) || String(u.searchParams.get('id') || '').match(/^([\w-]{10,})$/);
+  return m ? m[1] : '';
+}
+/* Un fichier renommé dans Drive : son document LIFE PANEL prend le nouveau nom. Seulement une fiche reliée depuis l'appli
+   (driveId) : une fiche reconnue par son lien (idDuLien) garde le titre que l'utilisateur lui a donné. */
 function majNoms(){
   const parId = new Map(drive.fichiers.map(f => [f.id, f])); let n = 0;
   DB.documents.forEach(d => { const f = d.driveId && parId.get(d.driveId); if(f && f.name !== d.titre){ d.titre = f.name; n++; } });

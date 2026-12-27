@@ -20,20 +20,20 @@ export const choisirVille = id => changer(m => { m.ville = id; });
 export const villePrincipale = id => changer(m => { const i = m.villes.findIndex(v => v.id === id); if(i > 0) m.villes.unshift(...m.villes.splice(i, 1)); });
 export const retirerVille = id => changer(m => { m.villes = m.villes.filter(v => v.id !== id); });
 /* Une ville déjà suivie (à 1 km près) est choisie plutôt qu'ajoutée une deuxième fois */
-export const ajouterVille = v => changer(m => {
+export const ajouterVille = ({fuseau, ...v}) => changer(m => {   /* le fuseau ne sert pas à la météo : pas dans les données */
   const deja = m.villes.find(x => Math.abs(x.lat - v.lat) < .01 && Math.abs(x.lon - v.lon) < .01);
   if(deja) m.ville = deja.id; else { const id = v.id || 'v-' + Date.now().toString(36); m.villes.push({...v, id}); m.ville = id; }
 });
 export function remettreVilles(avant){ if(avant) DB.meteo = avant; else delete DB.meteo; modifie('annuler'); }
 
-/* Les villes qui portent ce nom (« Athènes » → Athènes, Attique, Grèce), en français */
+/* Les villes qui portent ce nom (« Athènes » → Athènes, Attique, Grèce), en français, et leur fuseau (« Heure de » d'un rendez-vous) */
 export async function chercherVilles(nom){
   const q = new URLSearchParams({name:nom, count:8, language:'fr', format:'json'});
   const r = await fetch(GEO + '?' + q, {signal:AbortSignal.timeout(DELAI)});
   if(!r.ok) throw new Error('Open-Meteo ' + r.status);
   const j = await r.json();
   return (j && Array.isArray(j.results) ? j.results : []).map(x => ({nom:x.name,
-    detail:[x.admin1 && x.admin1 !== x.name ? x.admin1 : '', x.country].filter(Boolean).join(', '), lat:x.latitude, lon:x.longitude}))
+    detail:[x.admin1 && x.admin1 !== x.name ? x.admin1 : '', x.country].filter(Boolean).join(', '), lat:x.latitude, lon:x.longitude, fuseau:x.timezone || ''}))
     .filter(x => x.nom && typeof x.lat === 'number' && typeof x.lon === 'number');
 }
 

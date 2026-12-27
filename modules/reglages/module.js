@@ -4,8 +4,8 @@
      navigateur : rien n'est envoyé nulle part. Le thème se change par l'icône jour/nuit de la barre du haut, pas ici.
    - Corbeille : ce qui a été supprimé depuis moins de 30 jours, à remettre ou à supprimer pour de bon.
    Plus d'archives en v5 : une tâche faite reste visible barrée, un dossier dont on n'a plus besoin est « fermé ». */
-import {esc, aujourdhui, dateCourte, jourDe, maintenant, heureTexte, pluriel} from '../../noyau/outils.js';
-import {DB, remplacer, compter, resume, FORMES, LIENS_PROJET, modifie, nettoyerTags} from '../../noyau/donnees.js';
+import {esc, aujourdhui, dateCourte, jourDe, maintenant, heureTexte, pluriel, estObjet} from '../../noyau/outils.js';
+import {DB, remplacer, compter, resume, FORMES, modifie, mettreCorbeille, remettreLiens} from '../../noyau/donnees.js';
 import {exemples} from './exemples.js';
 import {dossier, nomDossier} from '../../noyau/calculs.js';
 import {telecharger, celluleCsv} from '../../noyau/fichiers.js';
@@ -67,16 +67,24 @@ function pageCorbeille(){
         <button type="button" class="btn petit discret" data-action="corbeille-effacer" data-id="${esc(e.id)}">Supprimer pour de bon</button></span>`}
     ]})}</div>`;
 }
-/* Remettre : l'élément revient à sa place ; une liste retrouve ses tâches, un dossier ce qu'il contenait */
+/* Ce que dit un élément, pour comparer deux versions : sans les dates tenues par l'appli (ni le drapeau « archivé », qui ne se
+   voit plus, sauf pour un dossier : fermé), et sans tenir compte de l'ordre des champs */
+const DATES_APPLI = new Set(['modif', 'archiveLe', 'faitLe', 'archived']);
+const contenu = (l, x) => JSON.stringify(FORMES[l](x), (k, v) => DATES_APPLI.has(k) || (k === 'archive' && l !== 'projets') ? undefined
+  : estObjet(v) ? Object.fromEntries(Object.keys(v).sort().map(c => [c, v[c]])) : v);
+/* Remettre : l'élément revient à sa place ; une liste retrouve ses tâches, un dossier ce qu'il contenait. S'il est toujours
+   là (une version écartée par la synchro), les deux versions s'échangent : l'actuelle prend sa place dans la corbeille */
 function remettre(e){
   const l = e.type; if(!DB[l]) return;
-  const x = FORMES[l](e.element);
-  DB.corbeille = DB.corbeille.filter(y => y !== e);
-  if(!DB[l].some(y => y.id === x.id)) DB[l].push(x);
+  const x = FORMES[l](e.element), i = DB[l].findIndex(y => y.id === x.id), actuel = DB[l][i];
   if(x.projet && !dossier(x.projet)) x.projet = null;
-  if(l === 'listes') ((e.liens || {}).taches || []).forEach(id => { const t = DB.taches.find(y => y.id === id); if(t && !t.liste) t.liste = x.id; });
-  if(l === 'projets') LIENS_PROJET.forEach(k => (((e.liens || {})[k]) || []).forEach(id => { const y = DB[k].find(z => z.id === id); if(y && !y.projet) y.projet = x.id; }));
+  const pareil = !!actuel && contenu(l, actuel) === contenu(l, x), repris = remettreLiens(l, x, e.liens);
+  if(pareil && !repris) return toast('Rien à remettre : c’est déjà cette version.');
+  DB.corbeille = DB.corbeille.filter(y => y !== e);
+  if(!actuel) DB[l].push(x);
+  else if(!pareil){ mettreCorbeille(l, actuel, {remplacee:true}); x.modif = maintenant(); DB[l][i] = x; }   /* datée d'aujourd'hui : c'est elle que la synchro doit garder */
   modifie('remettre');
+  if(actuel && !pareil) return toast('Version remise : ' + titreElement(l, x) + '. L’autre est dans la corbeille.');
   toast(nomDe(l, x) + ' remis' + (['taches', 'notes', 'mouvements', 'journal', 'listes', 'inbox'].includes(l) ? 'e' : '') + ' : ' + titreElement(l, x));
 }
 
