@@ -20,17 +20,30 @@ function prochaineDate(j, m, a){
   for(let y = annee; y <= annee + (a ? 0 : 1); y++){ const s = y + '-' + pad(m) + '-' + pad(j); if(dateReelle(y, m, j) && (a || s >= auj)) return s; }
   return '';
 }
+/* Une dépense a déjà eu lieu : la dernière fois que ce jour est passé (aujourd'hui compris) ; 8 ans pour un 29 février */
+function derniereDate(j, m, a){
+  if(a) return prochaineDate(j, m, a);
+  const auj = aujourdhui(), annee = Number(auj.slice(0, 4));
+  for(let y = annee; y >= annee - 8; y--){ const s = y + '-' + pad(m) + '-' + pad(j); if(dateReelle(y, m, j) && s <= auj) return s; }
+  return '';
+}
+/* « le 20 » : le prochain 20, ou le dernier pour une dépense (« le 31 » saute les mois qui ne l'ont pas) */
+function jourDuMois(j, passe){
+  const auj = aujourdhui();
+  if(!passe){ const ym = decaleMois(moisCourant(), j < Number(auj.slice(8)) ? 1 : 0); return j >= 1 && j <= joursDansMois(ym) ? ym + '-' + pad(j) : ''; }
+  for(let i = 0; i < 3; i++){ const ym = decaleMois(moisCourant(), -i), s = ym + '-' + pad(j); if(j >= 1 && j <= joursDansMois(ym) && s <= auj) return s; }
+  return '';
+}
 const MOIS = ['janv', 'fev', 'mars', 'avr', 'mai', 'juin', 'juil', 'aout', 'sep', 'oct', 'nov', 'dec'];
 const RE_DATE_NUM = /\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?\b/, RE_DATE_MOIS = /\b(\d{1,2})(?:er)?\s+(janv|fevr?|mars|avr|mai|juin|juil|aout|sept?|oct|nov|dec)[a-z]*\.?(?:\s+(\d{4}))?/;
 const RE_LE_JOUR = /\ble\s+(\d{1,2})(?:er)?\b(?!\s*(?:h\b|h\d|:|\/|€|eur|\d))/;
-/* passe : un jour de la semaine sans « prochain » désigne le dernier passé (une dépense a déjà eu lieu) */
+/* passe : une date sans année, « le 20 » ou un jour de la semaine sans « prochain » désigne le dernier passé (une dépense a déjà eu lieu) */
 function lireQuand(n, {passe = false} = {}){
   let date = '', heure = '';
-  const dn = n.match(RE_DATE_NUM), dm = n.match(RE_DATE_MOIS), le = n.match(RE_LE_JOUR);
-  if(dn) date = prochaineDate(Number(dn[1]), Number(dn[2]), dn[3] ? Number(dn[3]) : 0);
-  else if(dm) date = prochaineDate(Number(dm[1]), MOIS.findIndex(x => dm[2].startsWith(x)) + 1, dm[3] ? Number(dm[3]) : 0);
-  else if(le){ const j = Number(le[1]); let ym = moisCourant(); if(j < Number(aujourdhui().slice(8))) ym = decaleMois(ym, 1);
-    if(j >= 1 && j <= joursDansMois(ym)) date = ym + '-' + pad(j); }
+  const uneDate = passe ? derniereDate : prochaineDate, dn = n.match(RE_DATE_NUM), dm = n.match(RE_DATE_MOIS), le = n.match(RE_LE_JOUR);
+  if(dn) date = uneDate(Number(dn[1]), Number(dn[2]), dn[3] ? Number(dn[3]) : 0);
+  else if(dm) date = uneDate(Number(dm[1]), MOIS.findIndex(x => dm[2].startsWith(x)) + 1, dm[3] ? Number(dm[3]) : 0);
+  else if(le) date = jourDuMois(Number(le[1]), passe);
   if(!date){
     if(/\baujourd.?hui\b|\bce soir\b/.test(n)) date = aujourdhui();
     else if(/\bapres-demain\b/.test(n)) date = decaleJour(2);

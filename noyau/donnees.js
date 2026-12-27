@@ -9,7 +9,7 @@ import {txt, num, uid, unique, maintenant, aujourdhui, dateISO, heureValide, jou
    qu'elle : une v4.9 restée ouverte quelque part ne peut pas écrire par-dessus les données de la v5. */
 export const VERSION = 24;
 export const LISTES_DONNEES = ['projets', 'taches', 'notes', 'documents', 'mouvements', 'contacts', 'inbox', 'evenements', 'listes', 'journal'];   /* journal : nouveau en v5 */
-export const LIENS_PROJET = ['taches', 'notes', 'documents', 'mouvements', 'contacts', 'evenements'];   /* ce qu'un projet peut rassembler */
+export const LIENS_PROJET = ['taches', 'notes', 'documents', 'mouvements', 'contacts', 'evenements', 'journal'];   /* ce qu'un projet peut rassembler */
 export const JOURS_CORBEILLE = 30;
 export const PREAVIS_DEFAUT = 30;   /* jours avant l'échéance d'un document où il passe « à renouveler » */
 export const RAPPELS_EVT = [15, 60, 1440];
@@ -36,7 +36,7 @@ const archivage = x => x.archive ? {archive:true, archiveLe:txt(x.archiveLe) || 
 const positif = (v, max) => { const n = num(v); return n !== null && n >= 0 ? Math.min(max, n) : null; };
 const montantValide = v => { const n = Math.abs(Number(v)); return Number.isNaN(n) ? 0 : Math.min(MAX_MONTANT, n); };
 const arrondiBudget = v => { const b = num(v); if(b === null) return null; const r = Math.min(MAX_BUDGET, Math.round(b * 100) / 100); return r > 0 ? r : null; };
-const fuseauValide = tz => { if(!tz || typeof tz !== 'string') return false; try { new Intl.DateTimeFormat('fr-FR', {timeZone:tz}); return true; } catch(e){ return false; } };
+export const fuseauValide = tz => { if(!tz || typeof tz !== 'string') return false; try { new Intl.DateTimeFormat('fr-FR', {timeZone:tz}); return true; } catch(e){ return false; } };
 /* Tags : « #Révision, révision , permis de conduire » → ['Révision', 'permis-de-conduire'] (sans #, sans doublon, casse gardée) */
 export function nettoyerTags(v){
   const l = (Array.isArray(v) ? v : txt(v).split(',')).map(s => txt(s).trim().replace(/^#+/, '').trim().replace(/\s+/g, '-')).filter(Boolean);
@@ -264,7 +264,7 @@ export function normaliser(brut){
   if(estObjet(brut.meteo)) d.meteo = formeMeteo(brut.meteo);
   /* Plus de références fantômes vers un projet ou une liste supprimés */
   const ids = new Set(d.projets.map(p => p.id));
-  [...LIENS_PROJET, 'inbox', 'journal'].forEach(k => d[k].forEach(x => { if(x.projet && !ids.has(x.projet)) x.projet = null; }));
+  [...LIENS_PROJET, 'inbox'].forEach(k => d[k].forEach(x => { if(x.projet && !ids.has(x.projet)) x.projet = null; }));
   const idsListes = new Set(d.listes.map(l => l.id));
   d.taches.forEach(t => { if(t.liste && !idsListes.has(t.liste)) t.liste = null; });
   return d;
@@ -309,13 +309,27 @@ export function ajouter(liste, brut){
 export function mettreCorbeille(type, element, extra = {}){
   DB.corbeille.unshift({id:uid(), type, supprimeLe:maintenant(), element:JSON.parse(JSON.stringify(element)), ...extra});
 }
-/* Retire un élément de sa liste vers la corbeille ; renvoie de quoi l'y remettre (« Annuler ») */
+/* Ce qu'un dossier ou une liste contient : gardé avec lui dans la corbeille (à la lecture suivante, normaliser vide le champ
+   « projet » ou « liste » de ces éléments) */
+const liensDe = (type, x) => type === 'projets' ? {liens:Object.fromEntries(LIENS_PROJET.map(k => [k, DB[k].filter(y => y.projet === x.id).map(y => y.id)]))}
+  : type === 'listes' ? {liens:{taches:DB.taches.filter(t => t.liste === x.id).map(t => t.id)}} : {};
+/* Remis, il reprend ce qu'il contenait, sauf ce qui a été rangé ailleurs entre-temps ; renvoie le nombre d'éléments repris */
+export function remettreLiens(type, x, liens){
+  const champ = type === 'projets' ? 'projet' : type === 'listes' ? 'liste' : ''; let n = 0;
+  if(champ) (type === 'projets' ? LIENS_PROJET : ['taches']).forEach(k => ((liens || {})[k] || []).forEach(id => {
+    const y = DB[k].find(z => z.id === id); if(y && !y[champ]){ y[champ] = x.id; n++; } }));
+  return n;
+}
+/* Retire un élément de sa liste vers la corbeille ; renvoie de quoi l'y remettre (« Annuler »). Tout se retrouve par
+   identifiant : la synchro a pu remplacer toute la base entre la suppression et le clic. */
 export function retirer(liste, x, extra = {}){
   const i = DB[liste].indexOf(x); if(i < 0) return () => {};
-  mettreCorbeille(liste, x, extra);
+  mettreCorbeille(liste, x, {...liensDe(liste, x), ...extra});
   const entree = DB.corbeille[0];
   DB[liste].splice(i, 1);
-  return () => { DB.corbeille = DB.corbeille.filter(e => e !== entree); if(!DB[liste].includes(x)) DB[liste].splice(Math.min(i, DB[liste].length), 0, x); };
+  return () => { DB.corbeille = DB.corbeille.filter(e => e.id !== entree.id);
+    if(!DB[liste].some(y => y.id === x.id)) DB[liste].splice(Math.min(i, DB[liste].length), 0, x);
+    remettreLiens(liste, x, entree.liens); };
 }
 /* Un nom tapé dans un formulaire : la catégorie ou le compte existant à la casse près, sinon il est créé */
 export function assurerCategorie(nom){

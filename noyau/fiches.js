@@ -6,9 +6,10 @@
    Les sections enrichiront leur fiche dans leur lot ; celle-ci sert partout dès maintenant (capture, Idées, Aujourd'hui). */
 import {esc, dateISO, maintenant, aujourdhui, propreNom, cleNom, dateCourte, versDate, iso, norm, majPropositions} from './outils.js';
 import {ico} from './icones.js';
-import {DB, FORMES, ajouter, modifie, retirer, assurerCategorie, assurerCompte, TEINTES, normaliserLien} from './donnees.js';
+import {DB, FORMES, fuseauValide, ajouter, modifie, retirer, assurerCategorie, assurerCompte, TEINTES, normaliserLien} from './donnees.js';
 import {adresseCarte, adresseDocument, genreValeur} from './affichage.js';
-import {dossiersActifs, arbreChemins, lireChemin, couleurDossier, tousLesTags, listesTriees, categoriesFrequentes, couleurCategorie, compteParDefaut, toucherDossier, cocherTache, etatDocument, FUSEAUX, nomFuseau, contactsCites} from './calculs.js';
+import {dossiersActifs, arbreChemins, lireChemin, couleurDossier, tousLesTags, listesTriees, categoriesFrequentes, couleurCategorie, compteParDefaut, toucherDossier, cocherTache, etatDocument, nomFuseau, villesFuseaux, contactsCites} from './calculs.js';
+import {chercherVilles} from './meteo.js';
 import {ouvrirFiche, fermerFiche, toast} from './interface.js';
 import {actionNoyau} from './modules.js';
 import {md, basculerCaseMd} from './markdown.js';
@@ -23,7 +24,7 @@ export const TYPES_ELEMENT = {
     {c:'freq', t:'Répétition', k:'choix', options:[['', 'Aucune'], ['semaine', 'Chaque semaine'], ['mois', 'Chaque mois'], ['an', 'Chaque année']], demi:true, lit:x => (x.recurrence || {}).freq || ''},
     {c:'jusqua', t:'Jusqu’au (si répété)', k:'date', demi:true, lit:x => (x.recurrence || {}).jusqua || ''},
     {c:'rappel', t:'Rappel', k:'choix', options:[['', 'Aucun'], ['15', '15 min avant'], ['60', '1 h avant'], ['1440', 'La veille']], demi:true},
-    {c:'fuseau', t:'Heure de', k:'choix', demi:true, options:x => [['', 'Là où je suis'], ...FUSEAUX, ...(x.fuseau && !FUSEAUX.some(f => f[0] === x.fuseau) ? [[x.fuseau, nomFuseau(x.fuseau)]] : [])]},
+    {c:'fuseau', t:'Heure de', k:'fuseau', demi:true},
     {c:'lieu', t:'Lieu', k:'texte', demi:true, lien:'carte'}, {c:'lien', t:'Lien (visio, page web)', k:'url'}, {c:'contacts', t:'Personnes', k:'personnes'}, {c:'note', t:'Note', k:'zone', lignes:3}, ...COMMUNS]},
   mouvements:{nom:'Dépense', une:'une dépense', champs:[{c:'type', t:'Type', k:'choix', options:[['depense', 'Dépense'], ['revenu', 'Entrée d’argent']], demi:true}, {c:'montant', t:'Montant (€)', k:'montant', demi:true},
     {c:'libelle', t:'Libellé', k:'texte'}, {c:'date', t:'Date', k:'date', demi:true}, {c:'compte', t:'Compte', k:'compte', demi:true}, {c:'categorie', t:'Catégorie', k:'categorie'},
@@ -158,24 +159,26 @@ const COMBOBOX = 'role="combobox" aria-autocomplete="list" aria-expanded="false"
 /* --- Catégorie et compte d'une dépense : on choisit dans la liste ou on écrit un nouveau nom (créé à l'enregistrement).
    2/12 : la même liste que celle des dossiers, avec la couleur de chaque catégorie, à la place de la liste <datalist> du
    navigateur (noire en thème nuit, sans couleur). Un clic ou ↓ montre tout ; écrire filtre, sans tenir compte des accents. --- */
+const ICI = 'Là où je suis';
 const pastilleCat = nom => `<i class="pastille-cat" style="--c:var(--t-${esc(couleurCategorie(nom))})"></i>`;
 const CHOIX = {
   categorie:{noms:categoriesFrequentes, marque:nom => DB.categories.some(c => cleNom(c) === cleNom(nom)) ? pastilleCat(nom) : ''},
-  compte:{noms:() => DB.comptes.map(c => c.nom)}
+  compte:{noms:() => DB.comptes.map(c => c.nom)},
+  fuseau:{noms:() => [ICI, ...villesFuseaux().map(v => v.nom)], poser:poserFuseau}
 };
 const champChoix = (attrs, v, source, vide = '') => { const m = CHOIX[source].marque;
   return `<div class="choix-libre">${m ? `<span class="choix-marque" aria-hidden="true">${v ? m(v) : ''}</span>` : ''}<input type="text" ${attrs} ${COMBOBOX} data-choix="${source}" value="${esc(v || '')}" placeholder="${esc(vide)}" autocomplete="off">
     <span class="choix-fleche" data-choix-fleche aria-hidden="true">${ico('bas', 14)}</span><ul class="deroulant-liste" role="listbox" popover="manual"></ul></div>`; };
 const listeChoix = champ => champ.parentElement.querySelector('.deroulant-liste');
 let choix = {champ:null, noms:[], active:-1};
-function ouvrirChoix(champ, filtrer){
+function ouvrirChoix(champ, filtrer, enPlus = []){
   const l = listeChoix(champ), src = CHOIX[champ.dataset.choix], q = filtrer ? norm(propreNom(champ.value)) : '';
-  const noms = src.noms().filter(n => !q || motsQuiCommencent(n, q));
+  const noms = [...new Set([...src.noms().filter(n => !q || motsQuiCommencent(n, q)), ...enPlus])];
   if(!noms.length) return fermerChoix();
   fermerDeroulants(); if(choix.champ && choix.champ !== champ) fermerChoix();
   l.innerHTML = noms.map(n => `<li role="option" data-choix-v="${esc(n)}">${src.marque ? src.marque(n) : ''}<span>${esc(n)}</span></li>`).join('');
   const actuelle = noms.findIndex(n => cleNom(n) === cleNom(champ.value));
-  choix = {champ, noms, active:q ? 0 : actuelle};
+  choix = {champ, noms, active:!q ? actuelle : enPlus.length && choix.champ === champ ? choix.active : 0};
   if(!ouverte(l)) l.showPopover();
   placerListe(l, champ); majPropositions(champ, l, choix.active);
   montrerLigne(l, l.children[choix.active], true);
@@ -186,14 +189,15 @@ function fermerChoix(){
 }
 const majMarque = champ => { const m = CHOIX[champ.dataset.choix].marque, z = champ.parentElement.querySelector('.choix-marque'); if(m && z) z.innerHTML = m(champ.value); };
 function choisirChoix(champ, nom){
-  champ.value = nom; majMarque(champ); fermerChoix();
+  if(CHOIX[champ.dataset.choix].poser) CHOIX[champ.dataset.choix].poser(champ, nom); else champ.value = nom;
+  majMarque(champ); fermerChoix();
   champ.dispatchEvent(new Event('change', {bubbles:true}));   /* la fiche s'enregistre comme pour un champ quitté */
 }
-document.addEventListener('input', e => { if(e.target.matches && e.target.matches('[data-choix]')){ majMarque(e.target); ouvrirChoix(e.target, true); } });
+document.addEventListener('input', e => { if(e.target.matches && e.target.matches('[data-choix]')){ majMarque(e.target); ouvrirChoix(e.target, true); if(e.target.dataset.choix === 'fuseau') chercherAilleurs(e.target); } });
 document.addEventListener('click', e => {
   const f = e.target.closest && e.target.closest('[data-choix-fleche]');
   if(f){ const champ = f.parentElement.querySelector('[data-choix]'); if(choix.champ === champ) fermerChoix(); else ouvrirChoix(champ, false); champ.focus(); return; }
-  if(e.target.matches && e.target.matches('[data-choix]') && choix.champ !== e.target) ouvrirChoix(e.target, false);
+  if(e.target.matches && e.target.matches('input[data-choix]') && choix.champ !== e.target){ if(e.target.dataset.choix === 'fuseau') e.target.select(); ouvrirChoix(e.target, false); }   /* une ville se retape, elle ne se corrige pas */
 });
 /* Un appui dans la liste garde le clavier dans le champ (sinon le champ se quitterait et la liste se fermerait) */
 document.addEventListener('mousedown', e => {
@@ -201,7 +205,8 @@ document.addEventListener('mousedown', e => {
   const l = e.target.closest && e.target.closest('.choix-libre > .deroulant-liste'); if(!l) return;
   e.preventDefault(); const li = e.target.closest('[data-choix-v]'); if(li) choisirChoix(l.parentElement.querySelector('[data-choix]'), li.dataset.choixV);
 });
-document.addEventListener('focusout', e => { if(e.target === choix.champ) fermerChoix(); });
+document.addEventListener('focusout', e => { if(e.target === choix.champ) fermerChoix();
+  if(e.target.matches && e.target.matches('[data-choix="fuseau"]')) quitterFuseau(e.target); });
 document.addEventListener('keydown', e => {
   const champ = e.target; if(!(champ.matches && champ.matches('[data-choix]'))) return;
   const ouvert = choix.champ === champ;
@@ -211,9 +216,40 @@ document.addEventListener('keydown', e => {
     choix.active = choix.active < 0 ? (e.key === 'ArrowDown' ? 0 : n - 1) : Math.max(0, Math.min(n - 1, choix.active + (e.key === 'ArrowDown' ? 1 : -1)));
     majPropositions(champ, l, choix.active); montrerLigne(l, l.children[choix.active]); }
   else if(e.key === 'Enter' && ouvert && choix.active >= 0 && !e.isComposing){ e.preventDefault(); choisirChoix(champ, choix.noms[choix.active]); }
-  else if(e.key === 'Escape' && ouvert){ e.preventDefault(); e.stopPropagation(); fermerChoix(); }   /* Échap ferme la liste, pas la fiche */
+  else if(e.key === 'Escape' && ouvert){ e.preventDefault(); e.stopPropagation(); numeroVille++; fermerChoix(); }   /* Échap ferme la liste, pas la fiche */
   else if(e.key === 'Tab' && ouvert) fermerChoix();
 }, true);
+/* --- « Heure de » d'un rendez-vous (27/12) : n'importe quelle ville. La liste montre une ville par fuseau ; une autre ville
+   tapée (Myconos, Miami) est cherchée chez Open-Meteo, comme celles de la météo, qui dit son fuseau. Les données ne gardent
+   que le fuseau (data-valeur du champ, ex. « Europe/Athens ») : une fois choisie, c'est sa ville à lui qui s'affiche. --- */
+const VILLES_TROUVEES = new Map();   /* le texte proposé → son fuseau */
+function fuseauDit(texte){   /* '' : là où je suis ; null : pas une ville connue */
+  const k = cleNom(texte); if(!k || k === cleNom(ICI)) return '';
+  if(VILLES_TROUVEES.has(texte)) return VILLES_TROUVEES.get(texte);
+  const v = villesFuseaux().find(x => cleNom(x.nom) === k); return v ? v.tz : null;
+}
+const fuseauDuChamp = (champ, texte = champ.value) => { const avant = champ.dataset.valeur;
+  return texte === nomFuseau(avant) ? avant : fuseauDit(texte) ?? avant; };
+function poserFuseau(champ, texte){ const tz = fuseauDuChamp(champ, texte); champ.dataset.valeur = tz; champ.value = nomFuseau(tz); }
+/* Quitté sans choisir : un nom exact est pris ; sinon l'heure d'avant reste, et on le dit */
+function quitterFuseau(champ){
+  const texte = propreNom(champ.value); numeroVille++;
+  if(fuseauDit(texte) === null && texte !== nomFuseau(champ.dataset.valeur)) toast('« ' + texte + ' » : choisis une ville dans la liste. L’heure n’a pas changé.');
+  poserFuseau(champ, texte);
+}
+let numeroVille = 0, attenteVille = 0;
+function chercherAilleurs(champ){
+  const n = ++numeroVille, q = propreNom(champ.value); clearTimeout(attenteVille);
+  if(q.length < 3 || fuseauDit(q) !== null) return;
+  attenteVille = setTimeout(async () => {
+    let l = []; try { l = await chercherVilles(q); } catch(e){ return; }   /* sans réseau : les villes de la liste seulement */
+    if(n !== numeroVille || document.activeElement !== champ) return;
+    const noms = l.filter(v => fuseauValide(v.fuseau)).map(v => { const ref = nomFuseau(v.fuseau);
+      const texte = cleNom(v.nom) === cleNom(ref) ? ref : [v.nom, v.detail].filter(Boolean).join(', ') + ' · heure : ' + ref;
+      VILLES_TROUVEES.set(texte, v.fuseau); return texte; });
+    if(noms.length) ouvrirChoix(champ, true, noms);
+  }, 300);
+}
 /* --- Un champ qui est aussi un lien (2/12) : rempli, il se montre en lien bleu (un lieu ou une adresse ouvre Google Maps, un
    lien le site ou la visio, un téléphone appelle, un e-mail l'écrit) et le crayon (ou un clic à côté du lien) le rouvre pour
    l'écrire ; quitté, il redevient un lien. Vide, c'est un champ ordinaire. --- */
@@ -272,6 +308,7 @@ function champ(f, d, x, liste){
     case 'liste': html = deroulant(id, listesTriees().map(l => ({v:l.id, texte:l.nom})), v || '', {vide:'— aucune —', etiquette:id + '-e'}); break;
     case 'categorie': html = champChoix(attrs, v, 'categorie', '— sans catégorie —'); break;
     case 'compte': html = champChoix(attrs, v, 'compte'); break;
+    case 'fuseau': html = champChoix(`${attrs} data-valeur="${esc(v || '')}"`, v ? nomFuseau(v) : '', 'fuseau', ICI); break;
     case 'tags': html = `<div class="avec-suggestions"><input type="text" ${attrs} ${COMBOBOX} data-suggerer="tags" value="${esc((v || []).join(', '))}" placeholder="séparés par des virgules" autocomplete="off">
       <ul class="suggestions" role="listbox" hidden></ul></div>`; break;
     case 'journal': { const l = x.id ? DB.journal.filter(j => j.contacts.includes(x.id)).sort((a, b) => (b.date + b.cree).localeCompare(a.date + a.cree)) : [];
@@ -313,6 +350,7 @@ function lire(f, liste, x){
       case 'liste': r[d.c] = e.dataset.valeur || null; break;
       case 'categorie': r[d.c] = propreNom(e.value) ? assurerCategorie(e.value) : ''; break;
       case 'compte': r[d.c] = propreNom(e.value) ? assurerCompte(e.value) : ''; break;
+      case 'fuseau': r[d.c] = fuseauDuChamp(e); break;
       case 'personnes': r[d.c] = [...new Set(e.value.split(',').map(contactDit).filter(Boolean).map(c => c.id))]; break;
       case 'cases': r[d.c] = [...e.querySelectorAll('.etape')].map(l => ({t:propreNom(l.querySelector('.e-t').value), ok:l.querySelector('.e-ok').checked})).filter(x => x.t); break;
       case 'attributs': r[d.c] = [...e.querySelectorAll('.attribut')].map(l => ({nom:l.querySelector('.a-nom').value, valeur:l.querySelector('.a-valeur').value})); break;

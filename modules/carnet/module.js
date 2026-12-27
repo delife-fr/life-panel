@@ -8,9 +8,11 @@
      vraiment dans le Drive : déplacer (glisser sur un dossier, ou « Déplacer… »), créer un dossier, renommer, mettre à la
      corbeille de Google Drive ; « Annuler » juste après. Un fichier peut aussi être relié à un dossier LIFE PANEL (une
      fiche document liée, driveId, visible dans la page du dossier) : supprimer cette fiche dans l'appli défait seulement
-     le lien, jamais le fichier. Les documents créés dans LIFE PANEL, sans fichier Drive, ont leur entrée en haut de l'arbre. */
+     le lien, jamais le fichier. Les documents créés dans LIFE PANEL, sans fichier Drive, ont leur entrée en haut de l'arbre.
+     Une fiche sans driveId, mais dont le lien mène à un fichier du Drive, est reconnue elle aussi (27/12) : elle se range
+     dans un dossier LIFE PANEL sans doublon, et reste telle quelle (son titre, et jamais supprimée avec le fichier). */
 import {esc, aujourdhui, maintenant, jourCourt, majuscule, dateCourte, norm, cleNom, extrait, pluriel, propreNom, jourDe} from '../../noyau/outils.js';
-import {DB, ajouter, modifie, retirer} from '../../noyau/donnees.js';
+import {DB, versionDB, ajouter, modifie, retirer} from '../../noyau/donnees.js';
 import {nomDossier, cheminDossier, etatDocument, texteEcheance} from '../../noyau/calculs.js';
 import {puceDossier, puceTags, lienDocument} from '../../noyau/affichage.js';
 import {entete, champAjout, toast, ouvrirFiche, fermerFiche, rendre, confirmer, bouton} from '../../noyau/interface.js';
@@ -18,7 +20,7 @@ import {ico} from '../../noyau/icones.js';
 import {dossiersActifs, couleurDossier} from '../../noyau/calculs.js';
 import {carreDossier} from '../../noyau/affichage.js';
 import {lien} from '../../noyau/adresses.js';
-import {drive, driveConnecte, driveExpire, connecterDrive, listerDrive, DOSSIER_DRIVE, elementDrive, parentDrive, lienFichier, libelleType,
+import {drive, driveConnecte, driveExpire, connecterDrive, listerDrive, DOSSIER_DRIVE, elementDrive, parentDrive, lienFichier, libelleType, idDuLien,
   renommerDrive, deplacerDrive, creerDossierDrive, corbeilleDrive, messageDrive} from '../../noyau/drive.js';
 import {tableau, choixTableau, viderChoix} from '../../noyau/tableau.js';
 import {colonnes, recherche} from '../../noyau/colonnes.js';
@@ -62,7 +64,23 @@ const filDrive = id => { const l = []; for(let x = id, n = 0; x && x !== drive.r
 const texteFil = id => ['Mon Drive', ...filDrive(id).map(nomDrive)].join(' › ');
 const lienDrive = f => estDossier(f) ? 'https://drive.google.com/drive/folders/' + encodeURIComponent(f.id) : lienFichier(f);
 const typeDrive = f => estDossier(f) ? 'Dossier' : libelleType(f.mimeType, f.name) || 'Fichier';
-const lieA = f => f && DB.documents.find(d => d.driveId === f.id);   /* la fiche LIFE PANEL reliée à ce fichier */
+/* La fiche LIFE PANEL d'un fichier : celle qui lui est reliée (driveId), sinon la première dont le lien mène à lui.
+   Un index, refait quand les données changent : le tableau la demande pour chaque fichier. */
+let index = {};
+function ficheDe(id){
+  if(index.docs !== DB.documents || index.n !== DB.documents.length || index.v !== versionDB){
+    const parId = new Map();
+    DB.documents.forEach(d => { const i = d.driveId || idDuLien(d.url), deja = i && parId.get(i); if(i && (!deja || (d.driveId && !deja.driveId))) parId.set(i, d); });
+    index = {docs:DB.documents, n:DB.documents.length, v:versionDB, parId};
+  }
+  return index.parId.get(id);
+}
+const lieA = f => f && ficheDe(f.id);
+/* Les documents que l'arbre du Drive ne montre pas : sans fichier Drive, ou dont le fichier n'est pas dans la liste lue */
+function documentsSansFichier(){
+  const connus = new Set((drive.fichiers || []).map(f => f.id));
+  return DB.documents.filter(d => { if(d.driveId) return false; const i = idDuLien(d.url); return !(i && connus.has(i) && ficheDe(i) === d); });
+}
 /* Tout ce qu'un dossier contient, à toute profondeur : la recherche y regarde, la corbeille l'emporte */
 function contenu(id){
   const dans = new Set([id]); let encore = true;
@@ -99,7 +117,7 @@ const boutonGoogle = () => driveConnecte() ? bouton('Actualiser', 'drive-actuali
   : bouton(driveExpire() ? 'Reconnecter Google Drive' : 'Se connecter à Google Drive', 'drive-connecter', {icone:'drive', plein:true});
 
 function pageDocuments(ctx){
-  const lp = DB.documents.filter(x => !x.driveId), demande = ctx.params.get('d') || '';
+  const lp = documentsSansFichier(), demande = ctx.params.get('d') || '';
   const erreur = drive.erreur && driveConnecte() ? `<p class="attention">Google Drive : ${esc(drive.erreur)}</p>` : '';
   /* Pas encore de liste du Drive (jamais connecté, ou lecture en cours) : les documents créés ici, et le bouton Google */
   if(!drive.racine || demande === LP){
@@ -117,7 +135,7 @@ function pageDocuments(ctx){
     `<div class="page-carnet explorateur">${arbreDrive(ici, lp)}<div class="contenu-drive">${erreur}
     ${champAjout('drive-nouveau-dossier', 'Nouveau dossier dans « ' + nomDrive(ici) + ' »…', {donnees:{parent:ici}})}
     ${tableau({id:'drive', lignes, toutes:contenu(ici), cle:x => x.id, ouvrir:'drive-ouvrir', glisser:'drive', depot:x => estDossier(x) ? 'drive' : '',
-      enBas:x => !estDossier(x), tri:{col:'nom', sens:1}, recherche:x => [x.name, typeDrive(x)], texteRecherche:'Chercher dans « ' + nomDrive(ici) + ' » et ses sous-dossiers',
+      enBas:x => !estDossier(x), tri:{col:'nom', sens:1}, recherche:x => [x.name, typeDrive(x), (lieA(x) || {}).titre || ''], texteRecherche:'Chercher dans « ' + nomDrive(ici) + ' » et ses sous-dossiers',
       selection:{un:'élément choisi', plusieurs:'éléments choisis', actions:actionsChoix}, vide:'Ce dossier est vide.', colonnes:colonnesDrive(ici)})}</div></div>`;
 }
 const allerDans = id => { location.hash = lien('carnet', 'documents', id && id !== drive.racine ? {d:id} : null); };
@@ -144,17 +162,18 @@ function ficheDrive(id){
       if(lpChoix && (lpChoix.dataset.valeur || '') !== (d ? d.projet || '' : '')) relier([f.id], lpChoix.dataset.valeur || null); }});
 }
 async function renommer(f, nom){
-  const avant = f.name, suivre = n => { const d = lieA(f); if(d){ d.titre = n; d.modif = maintenant(); modifie('nom drive'); } else rendre(); };
+  const avant = f.name, suivre = n => { const d = lieA(f); if(d && d.driveId){ d.titre = n; d.modif = maintenant(); modifie('nom drive'); } else rendre(); };
   try { await renommerDrive(f.id, nom); suivre(nom); }
   catch(e){ return toast('Le nom n’a pas changé dans Google Drive : ' + messageDrive(e)); }
   toast('Renommé : ' + nom, [['Annuler', async () => { try { await renommerDrive(f.id, avant); suivre(avant); } catch(e){ toast('Google Drive : ' + messageDrive(e)); } }]]);
 }
 /* Relier des fichiers du Drive (ou des documents créés ici) à un dossier LIFE PANEL ; « aucun » défait le lien d'un fichier
-   Drive : sa fiche LIFE PANEL part à la corbeille de l'appli, le fichier ne bouge pas */
+   Drive : sa fiche LIFE PANEL part à la corbeille de l'appli, le fichier ne bouge pas (une fiche reconnue par son lien
+   existait avant : elle reste, sans dossier) */
 function relier(ids, projet){
   const crees = [], changes = [], partis = [];
   ids.forEach(id => {
-    const d = DB.documents.find(x => x.id === id) || DB.documents.find(x => x.driveId === id), f = elementDrive(id);
+    const d = DB.documents.find(x => x.id === id) || ficheDe(id), f = elementDrive(id);
     if(d){ if(!projet && d.driveId) partis.push(retirer('documents', d)); else { changes.push([d, d.projet, d.modif]); d.projet = projet; d.modif = maintenant(); } return; }
     if(f && !estDossier(f) && projet) crees.push(ajouter('documents', {titre:f.name, url:lienFichier(f), driveId:f.id, projet, tags:[], ajoute:maintenant(), modif:maintenant()}));
   });
@@ -190,7 +209,8 @@ async function deplacer(ids, vers){
   toast((faits.length > 1 ? pluriel(faits.length, 'élément') + ' déplacés' : '« ' + (elementDrive(faits[0][0]) || {}).name + ' » déplacé') + ' dans « ' + nomDrive(vers) + ' ».' + (refus ? ' Google Drive en a refusé : ' + messageDrive(refus) : ''),
     [['Annuler', async () => { for(const [id, avant] of faits){ try { await deplacerDrive(id, avant[0] || drive.racine); } catch(e){ toast('Google Drive : ' + messageDrive(e)); } } rendre(); }]]);
 }
-/* Supprimer dans le Drive : dans sa corbeille (30 jours) ; les fiches LIFE PANEL reliées partent avec (lien défait) */
+/* Supprimer dans le Drive : dans sa corbeille (30 jours) ; les fiches LIFE PANEL reliées partent avec (lien défait) ; celles
+   reconnues par leur lien restent */
 async function supprimerDrive(ids){
   const l = ids.map(elementDrive).filter(Boolean); if(!l.length) return;
   const dedans = l.filter(estDossier).reduce((n, d) => n + contenu(d.id).length, 0);
@@ -199,7 +219,7 @@ async function supprimerDrive(ids){
       + (dedans ? ' Avec ' + pluriel(dedans, 'élément') + ' à l’intérieur.' : '')})) return;
   const faits = [], liens = []; let refus = null;
   for(const f of l){
-    const liees = [f, ...(estDossier(f) ? contenu(f.id) : [])].map(lieA).filter(Boolean);
+    const liees = [f, ...(estDossier(f) ? contenu(f.id) : [])].map(lieA).filter(d => d && d.driveId);
     try { await corbeilleDrive(f.id); faits.push(f); liees.forEach(d => liens.push(retirer('documents', d))); } catch(e){ refus = e; }
   }
   viderChoix('drive'); fermerFiche(); if(liens.length) modifie('supprimer'); else rendre();

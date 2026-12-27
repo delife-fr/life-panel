@@ -7,7 +7,7 @@
 <meta name="text-scale" content="scale">
 <!-- Sécurité : seuls les fichiers de ce site peuvent s'exécuter (aucun script en ligne, aucun autre site) ; la page ne peut se
      connecter qu'à elle-même, à l'API GitHub (synchro), à l'API Google Drive (Documents) et à Open-Meteo (Météo : prévisions,
-     recherche d'une ville). Plus d'empreinte à recalculer. -->
+     recherche d'une ville, aussi pour l'heure d'un rendez-vous). Plus d'empreinte à recalculer. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://www.googleapis.com https://api.open-meteo.com https://geocoding-api.open-meteo.com; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Life Panel</title>
 <meta name="theme-color" content="#111A1E">
@@ -42,6 +42,7 @@
 <link rel="modulepreload" href="noyau/drive.js">
 <link rel="modulepreload" href="noyau/icones.js">
 <link rel="modulepreload" href="noyau/calculs.js">
+<link rel="modulepreload" href="noyau/fuseaux.js">
 <link rel="modulepreload" href="noyau/adresses.js">
 <link rel="modulepreload" href="noyau/affichage.js">
 <link rel="modulepreload" href="noyau/finance.js">
